@@ -30,6 +30,8 @@ public final class StatEffects {
     private static final int REFRESH_INTERVAL_TICKS = 20;
 
     private static final ResourceLocation HEALTH_ID = id("stat_tenacity_health");
+    private static final ResourceLocation HEALTH_ROUND_ID = id("stat_tenacity_health_round");
+    private static final ResourceLocation HEALTH_PROBE_ID = id("stat_tenacity_health_probe");
     private static final ResourceLocation SPEED_ID = id("stat_reflexes_speed");
     private static final ResourceLocation ATTACK_SPEED_ID = id("stat_attack_speed");
     private static final ResourceLocation JUMP_ID = id("stat_strength_jump");
@@ -60,7 +62,31 @@ public final class StatEffects {
                 : StatBonuses.bonus(player, PlayerStat.REFLEXES, ConfigPlayer.REFLEXES_ATTACK_SPEED_BONUS.get());
         setModifier(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, attackSpeed);
 
+        roundMaxHealth(player);
+
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
+    private static void roundMaxHealth(ServerPlayer player) {
+        AttributeInstance instance = player.getAttribute(Attributes.MAX_HEALTH);
+        if (instance == null) return;
+        instance.removeModifier(HEALTH_ROUND_ID);
+        double raw = instance.getValue();
+        double delta = Math.ceil(raw - 1.0E-4) - raw;
+        if (Math.abs(delta) < 1.0E-4) return;
+        instance.addOrUpdateTransientModifier(new AttributeModifier(
+                HEALTH_ROUND_ID, delta / additionScale(instance),
+                AttributeModifier.Operation.ADD_VALUE));
+    }
+
+    private static double additionScale(AttributeInstance instance) {
+        double before = instance.getValue();
+        instance.addTransientModifier(new AttributeModifier(
+                HEALTH_PROBE_ID, 1.0, AttributeModifier.Operation.ADD_VALUE));
+        double after = instance.getValue();
+        instance.removeModifier(HEALTH_PROBE_ID);
+        double scale = after - before;
+        return scale <= 1.0E-6 ? 1.0 : scale;
     }
 
     private static void setModifier(ServerPlayer player,

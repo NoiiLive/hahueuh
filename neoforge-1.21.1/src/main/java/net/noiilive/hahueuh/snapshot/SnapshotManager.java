@@ -730,6 +730,8 @@ public class SnapshotManager {
 
         tickUnseenHands();
 
+        if (server.getTickCount() % 20 == 0) ensureCheckpointEntriesForOnlinePlayers();
+
         refreshDimensionSettleWindow();
 
         if (deferredCheckpointReason != null && server.overworld().getGameTime() >= suppressAutoCheckpointsUntilTick) {
@@ -749,7 +751,29 @@ public class SnapshotManager {
         }
     }
 
+    private void ensureCheckpointEntriesForOnlinePlayers() {
+        if (rollbackAtTick >= 0) return;
+        for (CheckpointSlot slot : new CheckpointSlot[]{rbd, domain}) {
+            if (slot.snapshot == null) continue;
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                if (slot.snapshot.playerData().containsKey(player.getUUID())) continue;
+                try {
+                    slot.snapshot.playerData().put(player.getUUID(), PlayerSnapshot.capture(player));
+                    LOGGER.warn("Player {} had no {} checkpoint entry — captured now so a rollback still restores them",
+                            player.getGameProfile().getName(), slot.dirName);
+                } catch (Exception e) {
+                    LOGGER.error("Failed to backfill checkpoint entry for {}", player.getGameProfile().getName(), e);
+                }
+            }
+        }
+    }
+
     private boolean attemptAutoCheckpoint(String reason, int chancePercent) {
+        if (server == null || rollbackInProgress) return false;
+        if (rollbackAtTick >= 0) {
+            LOGGER.info("Skipping checkpoint (reason: {}) — a rollback is already pending", reason);
+            return false;
+        }
         refreshDimensionSettleWindow();
 
         long gameTime = server.overworld().getGameTime();
@@ -2006,7 +2030,12 @@ public class SnapshotManager {
                         LOGGER.warn("Failed to close container for {} during checkpoint capture", player.getGameProfile().getName(), e);
                     }
                 }
-                playerData.put(player.getUUID(), PlayerSnapshot.capture(player));
+                try {
+                    playerData.put(player.getUUID(), PlayerSnapshot.capture(player));
+                } catch (Exception e) {
+                    LOGGER.error("Failed to capture checkpoint state for {} — keeping their previous entry",
+                            player.getGameProfile().getName(), e);
+                }
             }
 
             ServerLevel overworld = server.overworld();
@@ -2266,8 +2295,6 @@ public class SnapshotManager {
                     HahUeuhAbilities.SLOTH_COOLDOWN_KEY);
             restoreCooldowns(quickCooldownUntilTick, snapshot.quickActionCooldownRemaining(),
                     HahUeuhAbilities.QUICK_ACTION_COOLDOWN_KEY);
-            HahUeuh.FINGER_GRANT.restoreCooldownRemaining(snapshot.fingerGrantCooldownRemaining());
-            HahUeuh.SPELL_CASTING.restoreCooldownRemaining(snapshot.spellCooldownRemaining());
             logStepTime("reload authorities + compatibility", stepStart);
 
             ServerLevel overworld = server.overworld();
@@ -2279,13 +2306,16 @@ public class SnapshotManager {
             levelData.setRaining(snapshot.raining());
             levelData.setThundering(snapshot.thundering());
 
-            long gameTimeBefore = overworld.getGameTime();
-            levelData.setGameTime(snapshot.gameTime());
-            long gameTimeShift = snapshot.gameTime() - gameTimeBefore;
-            if (gameTimeShift != 0) {
-                if (suppressAutoCheckpointsUntilTick >= 0) suppressAutoCheckpointsUntilTick += gameTimeShift;
-                if (lastAutoCheckpointGameTick >= 0) lastAutoCheckpointGameTick += gameTimeShift;
-            }
+            // dayTime is rewound above because it is the visible clock, but gameTime deliberately is
+            // NOT: it is a monotonic "ticks since world creation" counter that vanilla and every other
+            // mod schedules against. Winding it backwards stranded everything holding an absolute
+            // deadline -- vanilla LevelTicks entries, so repeating command blocks went dead until the
+            // clock climbed back to the moment of death, and the same for any mod keyed to game time.
+
+            // Cooldowns are stored as REMAINING and rebased to absolute deadlines here, so they must be
+            // restored after any clock change rather than before it.
+            HahUeuh.FINGER_GRANT.restoreCooldownRemaining(snapshot.fingerGrantCooldownRemaining());
+            HahUeuh.SPELL_CASTING.restoreCooldownRemaining(snapshot.spellCooldownRemaining());
 
             slot.modifiedChunks.clear();
             targetingSuppressUntilTick = overworld.getGameTime() + 20;
@@ -2327,13 +2357,14 @@ public class SnapshotManager {
 
     private int restoreChangedFiles(Path worldDir, Path checkpointDir, Set<String> protectedNames,
                                     Map<Path, Long> snapshotTimestamps) throws IOException {
+        int failedCount = 0;
         int restoredCount = 0;
 
         for (Map.Entry<Path, Long> entry : snapshotTimestamps.entrySet()) {
             Path relativePath = entry.getKey();
             long snapshotTime = entry.getValue();
 
-            if (isProtectedStorageFile(relativePath)) continue;
+            if (isProtectedStorageFile(relativePath) || isLiveForeignDatabase(relativePath)) continue;
 
             String topName = relativePath.getName(0).toString();
             if (protectedNames.contains(topName)) continue;
@@ -2349,15 +2380,46 @@ public class SnapshotManager {
             }
 
             if (needsRestore && Files.exists(checkpointFile)) {
-                Files.createDirectories(currentFile.getParent());
-                Files.copy(checkpointFile, currentFile, StandardCopyOption.REPLACE_EXISTING);
-                restoredCount++;
+                // One unwritable file must never abandon the whole rollback. Aborting here left the
+                // world half-restored and the players dead, which is far worse than skipping a file
+                // some other mod happens to be holding open.
+                try {
+                    Files.createDirectories(currentFile.getParent());
+                    Files.copy(checkpointFile, currentFile, StandardCopyOption.REPLACE_EXISTING);
+                    restoredCount++;
+                } catch (IOException e) {
+                    failedCount++;
+                    LOGGER.warn("Failed to restore file during rollback, continuing: {}", currentFile, e);
+                }
             }
         }
 
         deleteNewFiles(worldDir, worldDir, snapshotTimestamps, protectedNames);
 
+        if (failedCount > 0) {
+            LOGGER.warn("Rollback restored {} files but could not write {} -- see the warnings above.",
+                    restoredCount, failedCount);
+        }
         return restoredCount;
+    }
+
+    private static final String[] LIVE_DATABASE_SUFFIXES = {
+            ".sqlite", ".sqlite-wal", ".sqlite-shm", ".sqlite-journal",
+            ".db", ".db-wal", ".db-shm", ".mv.db", ".trace.db", ".lock"
+    };
+
+    /**
+     * Databases another mod keeps open for the lifetime of the world -- Distant Horizons' LOD store
+     * being the one that surfaced this. Rolling one back is impossible and pointless: Windows refuses
+     * to overwrite a file with a live handle, and even where the OS allows it, restoring half of a
+     * running database corrupts it. The owning mod manages its own persistence, so leave it alone.
+     */
+    private boolean isLiveForeignDatabase(Path relativePath) {
+        String fileName = relativePath.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+        for (String suffix : LIVE_DATABASE_SUFFIXES) {
+            if (fileName.endsWith(suffix)) return true;
+        }
+        return false;
     }
 
     private boolean isProtectedStorageFile(Path relativePath) {
@@ -2381,7 +2443,7 @@ public class SnapshotManager {
                     deleteNewFiles(baseDir, entry, snapshotTimestamps, protectedNames);
                 } else {
                     Path relativePath = baseDir.relativize(entry);
-                    if (isProtectedStorageFile(relativePath)) continue;
+                    if (isProtectedStorageFile(relativePath) || isLiveForeignDatabase(relativePath)) continue;
                     if (!snapshotTimestamps.containsKey(relativePath)) {
                         try {
                             Files.deleteIfExists(entry);

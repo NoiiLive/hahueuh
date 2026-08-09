@@ -5,17 +5,18 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class ClientVisionOfLifeGlowState {
-    public enum Category { HOSTILE, PASSIVE, PLAYER, WITCH_FACTOR }
+    public enum Category { HOSTILE, PASSIVE, PLAYER, WITCH_FACTOR, MANA }
 
     private static final Set<Integer> hostile = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> passive = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> player = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> witchFactor = ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> mana = ConcurrentHashMap.newKeySet();
 
     private ClientVisionOfLifeGlowState() {}
 
     public static void set(List<Integer> hostileIds, List<Integer> passiveIds, List<Integer> playerIds,
-                            List<Integer> witchFactorIds) {
+                            List<Integer> witchFactorIds, List<Integer> manaIds) {
         hostile.clear();
         hostile.addAll(hostileIds);
         passive.clear();
@@ -24,6 +25,8 @@ public final class ClientVisionOfLifeGlowState {
         player.addAll(playerIds);
         witchFactor.clear();
         witchFactor.addAll(witchFactorIds);
+        mana.clear();
+        mana.addAll(manaIds);
     }
 
     public static Set<Integer> hostile() {
@@ -42,12 +45,18 @@ public final class ClientVisionOfLifeGlowState {
         return witchFactor;
     }
 
+    public static Set<Integer> mana() {
+        return mana;
+    }
+
     public static boolean isEmpty() {
-        return hostile.isEmpty() && passive.isEmpty() && player.isEmpty() && witchFactor.isEmpty();
+        return hostile.isEmpty() && passive.isEmpty() && player.isEmpty()
+                && witchFactor.isEmpty() && mana.isEmpty();
     }
 
     public static Category categoryOf(int entityId) {
         if (witchFactor.contains(entityId)) return Category.WITCH_FACTOR;
+        if (mana.contains(entityId)) return Category.MANA;
         if (hostile.contains(entityId)) return Category.HOSTILE;
         if (passive.contains(entityId)) return Category.PASSIVE;
         if (player.contains(entityId)) return Category.PLAYER;
@@ -57,6 +66,7 @@ public final class ClientVisionOfLifeGlowState {
     public static void clear() {
         hostile.clear();
         passive.clear();
+        mana.clear();
         player.clear();
         witchFactor.clear();
     }

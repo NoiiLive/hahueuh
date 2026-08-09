@@ -648,6 +648,45 @@ public final class ConfigMagicYin {
                      "automatically. Default: 50. Range: 0 to 100000000.")
             .defineInRange("emtUpkeepPerSecond", 50, 0, 100_000_000);
 
+    public static final ForgeConfigSpec.DoubleValue MOB_SHAMAK_CHANCE = BUILDER
+            .comment("Percent chance a Yin magic-user mob picks Shamak when it decides to cast. All the",
+                     "mob*Chance values below are relative weights among the spells the mob can currently",
+                     "afford; a mob never casts Al Shamak, Ol Shamak, Murak, Teleportation, Door Crossing,",
+                     "EMM or EMT. Default: 30. Range: 0 to 100.")
+            .defineInRange("mobShamakChance", 30.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_EL_SHAMAK_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting El Shamak. Default: 20. Range: 0 to 100.")
+            .defineInRange("mobElShamakChance", 20.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_UL_SHAMAK_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting Ul Shamak. Default: 10. Range: 0 to 100.")
+            .defineInRange("mobUlShamakChance", 10.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_MINYA_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting Minya. Default: 35. Range: 0 to 100.")
+            .defineInRange("mobMinyaChance", 35.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_EL_MINYA_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting El Minya. Default: 25. Range: 0 to 100.")
+            .defineInRange("mobElMinyaChance", 25.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_UL_MINYA_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting Ul Minya. Default: 15. Range: 0 to 100.")
+            .defineInRange("mobUlMinyaChance", 15.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_AL_KARUM_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting Al Karum. Default: 5. Range: 0 to 100.")
+            .defineInRange("mobAlKarumChance", 5.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_VITA_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting Vita. Default: 20. Range: 0 to 100.")
+            .defineInRange("mobVitaChance", 20.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue MOB_EL_VITA_CHANCE = BUILDER
+            .comment("Percent chance weight for a mob casting El Vita. Default: 10. Range: 0 to 100.")
+            .defineInRange("mobElVitaChance", 10.0, 0.0, 100.0);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private ConfigMagicYin() {}

@@ -20,6 +20,36 @@ public final class ModAttachments {
                             .serialize(Codec.STRING.xmap(WitchFactorAuthority::byId, a -> a.id))
                             .build());
 
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOB_MAGIC_ROLLED =
+            ATTACHMENT_TYPES.register("mob_magic_rolled",
+                    () -> AttachmentType.builder(() -> 0)
+                            .serialize(Codec.INT)
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOB_MAGIC_SCHOOLS =
+            ATTACHMENT_TYPES.register("mob_magic_schools",
+                    () -> AttachmentType.builder(() -> 0)
+                            .serialize(Codec.INT)
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOB_GATE_OUTPUT =
+            ATTACHMENT_TYPES.register("mob_gate_output",
+                    () -> AttachmentType.builder(() -> 0)
+                            .serialize(Codec.INT)
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOB_GATE_EFFICIENCY =
+            ATTACHMENT_TYPES.register("mob_gate_efficiency",
+                    () -> AttachmentType.builder(() -> 0)
+                            .serialize(Codec.INT)
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOB_MANA_CURRENT =
+            ATTACHMENT_TYPES.register("mob_mana_current",
+                    () -> AttachmentType.builder(() -> 0)
+                            .serialize(Codec.INT)
+                            .build());
+
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<String>> MOB_WITCH_FACTOR_VARIANT =
             ATTACHMENT_TYPES.register("mob_witch_factor_variant",
                     () -> AttachmentType.builder(() -> "")
@@ -134,6 +164,63 @@ public final class ModAttachments {
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> PLAYER_REPUTATION =
             ATTACHMENT_TYPES.register("player_reputation",
+                    () -> AttachmentType.builder(() -> 0)
+                            .serialize(Codec.INT)
+                            .sync(ByteBufCodecs.VAR_INT)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<int[]>> PLAYER_SPIRIT_CONTRACTS =
+            ATTACHMENT_TYPES.register("player_spirit_contracts",
+                    () -> AttachmentType.<int[]>builder(SpiritContracts::empty)
+                            .serialize(Codec.INT_STREAM.xmap(
+                                    java.util.stream.IntStream::toArray, java.util.Arrays::stream))
+                            // Synced so the spirit orb HUD can read pools client-side.
+                            .sync(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list())
+                                    .map(l -> l.stream().mapToInt(Integer::intValue).toArray(),
+                                         a -> java.util.Arrays.stream(a).boxed().toList()))
+                            .copyOnDeath()
+                            .build());
+
+    /**
+     * The roster of individually-identified spirits, held as a CompoundTag with a "Spirits" list.
+     * A tag rather than a typed codec because {@link SpiritRecord} already knows how to save itself.
+     * Kept ALONGSIDE the old count array, which is still read once to migrate players who predate it.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_SPIRIT_ROSTER =
+            ATTACHMENT_TYPES.register("player_spirit_roster",
+                    () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(
+                                    (net.neoforged.neoforge.attachment.IAttachmentHolder holder) -> new net.minecraft.nbt.CompoundTag())
+                            .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                            // Synced: the book decides which schools a spirit lends CLIENT-side, so an
+                            // unsynced roster reads as "no spirits" and the tab never appears.
+                            .sync(ByteBufCodecs.COMPOUND_TAG)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> PLAYER_COOLDOWNS_ENABLED =
+            ATTACHMENT_TYPES.register("player_cooldowns_enabled",
+                    () -> AttachmentType.builder(() -> true)
+                            .serialize(Codec.BOOL)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> PLAYER_MANA_COST_ENABLED =
+            ATTACHMENT_TYPES.register("player_mana_cost_enabled",
+                    () -> AttachmentType.builder(() -> true)
+                            .serialize(Codec.BOOL)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> PLAYER_SPIRIT_AFFINITY =
+            ATTACHMENT_TYPES.register("player_spirit_affinity",
+                    () -> AttachmentType.builder(() -> 0)
+                            .serialize(Codec.INT)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> PLAYER_NAMED_SPIRITS =
+            ATTACHMENT_TYPES.register("player_named_spirits",
                     () -> AttachmentType.builder(() -> 0)
                             .serialize(Codec.INT)
                             .sync(ByteBufCodecs.VAR_INT)

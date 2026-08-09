@@ -49,6 +49,14 @@ public final class ManaCharging {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (secondTick) applySustainedOverchargeStrain(player);
 
+            // Bodiless spirits draw from the atmosphere THEMSELVES, so this sits above every check that
+            // follows -- those gate the player's own charging (holding the key, a destroyed gate, Lion's
+            // Heart, EMT) and have nothing to do with a spirit. Only an active cast holds it back, so a
+            // spell cannot outrun its own funding.
+            if (secondTick && !HahUeuh.SPELL_CASTING.isCasting(player)) {
+                net.noiilive.hahueuh.SpiritMana.regenTick(player);
+            }
+
             if (defectiveVariantOf(player) == GateDefectiveVariant.NO_ABSORPTION) continue;
             if (!charging.contains(player.getUUID())) continue;
             if (PlayerData.get(player).getGateStatus() == GateStatus.DESTROYED) {

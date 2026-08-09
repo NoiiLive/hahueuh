@@ -232,7 +232,8 @@ public final class MinyaSpikeEntity extends ThrowableProjectile {
         LivingEntity best = null;
         double bestSqr = range * range;
         for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != this.getOwner() && e.isAlive() && !e.isSpectator())) {
+                e -> e != this.getOwner() && e.isAlive() && !e.isSpectator()
+                        && !MobMagic.isContractorOrAlly(this.getOwner(), e))) {
             double d = candidate.distanceToSqr(this);
             if (d <= bestSqr) {
                 bestSqr = d;
@@ -249,6 +250,11 @@ public final class MinyaSpikeEntity extends ThrowableProjectile {
         if (!(result.getEntity() instanceof LivingEntity target)) return;
 
         Entity owner = this.getOwner();
+        // A spirit's stakes pass harmlessly through its contractor and their allies.
+        if (owner instanceof net.minecraft.world.entity.Mob caster
+                && MobMagic.isProtectedTarget(caster, target)) {
+            return;
+        }
         target.hurt(ModDamageTypes.minya(this.level(), this, owner), this.damage);
         LivingEntity caster = owner instanceof LivingEntity le ? le : null;
         HahUeuh.CRYSTALLIZE.crystallize(target, caster, ConfigMagicYin.MINYA_CRYSTALLIZE_SECONDS.getAsInt() * 20);

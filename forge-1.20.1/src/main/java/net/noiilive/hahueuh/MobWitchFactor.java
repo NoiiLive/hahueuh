@@ -83,6 +83,13 @@ public final class MobWitchFactor {
         if (mobHolders.remove(mobUuid) != null) saveMobHolders();
     }
 
+    public static boolean skyGateAllows(net.minecraft.world.level.LevelReader level,
+                                        net.minecraft.core.BlockPos pos) {
+        if (!ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_SKY_ONLY.get()) return true;
+        if (level.dimensionType().hasCeiling()) return true;
+        return level.canSeeSky(pos);
+    }
+
     public static boolean isEligibleMobType(Entity entity) {
         if (!(entity instanceof Mob)) return false;
         ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
@@ -117,6 +124,41 @@ public final class MobWitchFactor {
         registerWandering(spawned);
     }
 
+    /**
+     * Echoes the witch factor spawn settings the server is ACTUALLY using, with the path of the file
+     * they came from. Config location has moved between versions, so an admin editing a stale copy
+     * sees no effect and has no way to tell -- this line makes the mismatch obvious at a glance.
+     */
+    private void logSpawnSettings(Path configFile) {
+        LOGGER.info("Witch factor spawn settings in effect (from {}): mobWitchFactorsEnabled={}, "
+                        + "naturalSpawnEnabled={}, naturalSpawnChance={}%, skyOnly={}",
+                configFile.toAbsolutePath(),
+                ConfigMain.MOB_WITCH_FACTORS_ENABLED.get(),
+                ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_ENABLED.get(),
+                ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_CHANCE.get(),
+                ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_SKY_ONLY.get());
+    }
+
+    /** Warns about config files left behind by the move out of the world folder into config/. */
+    private void warnOnStaleConfig(Path obsoleteDir) {
+        if (!Files.isDirectory(obsoleteDir)) return;
+        LOGGER.warn("Found obsolete HahUeuh config files at {} -- these are NO LONGER READ. "
+                + "Settings now live in config/hahueuh/. Copy any changes across and delete the old "
+                + "folder, or edits there will silently do nothing.", obsoleteDir.toAbsolutePath());
+    }
+
+    /**
+     * The authority a mob is currently acting under. Returns NONE while mobWitchFactorsEnabled is
+     * off, so switching the feature off also silences mobs that were ALREADY carrying one rather
+     * than merely stopping new assignments. The assignment stays on the mob and resumes if the
+     * config is turned back on, and mobs in unloaded chunks are covered for free -- a one-off sweep
+     * at startup could never reach them.
+     */
+    public static WitchFactorAuthority authorityOf(net.minecraft.world.entity.Entity entity) {
+        if (!ConfigMain.MOB_WITCH_FACTORS_ENABLED.get()) return WitchFactorAuthority.NONE;
+        return MobWitchFactorData.get(entity).getAuthority();
+    }
+
     @SubscribeEvent
     public void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         if (!ConfigMain.MOB_WITCH_FACTORS_ENABLED.get() || !ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_ENABLED.get()) return;
@@ -124,7 +166,8 @@ public final class MobWitchFactor {
 
         Mob mob = event.getEntity();
         if (!isEligibleMobType(mob)) return;
-        if (event.getY() < ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_MIN_Y.get()) return;
+        if (!skyGateAllows(event.getLevel(), net.minecraft.core.BlockPos.containing(
+                event.getX(), event.getY(), event.getZ()))) return;
         if (mob.getRandom().nextDouble() * 100.0 >= ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_CHANCE.get()) return;
 
         List<WitchFactorAuthority> candidates = new ArrayList<>(List.of(WitchFactorAuthority.SLOTH, WitchFactorAuthority.GREED));
@@ -189,6 +232,8 @@ public final class MobWitchFactor {
         Path root = server.getWorldPath(LevelResource.ROOT);
         mobHoldersPath = root.resolve(MOB_HOLDERS_FILE);
         wanderingPath = root.resolve(WANDERING_FILE);
+        logSpawnSettings(Path.of("config", "hahueuh", "authority_main.toml"));
+        warnOnStaleConfig(root.resolve("serverconfig").resolve("hahueuh").resolve("server"));
 
         mobHolders.clear();
         wandering.clear();

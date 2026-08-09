@@ -55,6 +55,20 @@ public final class ModEntities {
                     .fireImmune()
                     .build("black_hole"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<BeatriceEntity>> BEATRICE =
+            ENTITY_TYPES.register("beatrice", () -> EntityType.Builder
+                    .<BeatriceEntity>of(BeatriceEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.5f)
+                    .clientTrackingRange(16)
+                    .build("beatrice"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<PuckEntity>> PUCK =
+            ENTITY_TYPES.register("puck", () -> EntityType.Builder
+                    .<PuckEntity>of(PuckEntity::new, MobCategory.CREATURE)
+                    .sized(0.5f, 0.6f)
+                    .clientTrackingRange(16)
+                    .build("puck"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<MinyaRingEntity>> MINYA_RING =
             ENTITY_TYPES.register("minya_ring", () -> EntityType.Builder
                     .<MinyaRingEntity>of(MinyaRingEntity::new, MobCategory.MISC)

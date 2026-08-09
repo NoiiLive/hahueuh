@@ -165,7 +165,7 @@ public final class OlShamak {
         if (entity instanceof ServerPlayer player) {
             return HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager().hasAnyWitchFactor(player.getUUID());
         }
-        return entity.getData(ModAttachments.MOB_WITCH_FACTOR.get()) != WitchFactorAuthority.NONE;
+        return MobWitchFactor.authorityOf(entity) != WitchFactorAuthority.NONE;
     }
 
     @SubscribeEvent

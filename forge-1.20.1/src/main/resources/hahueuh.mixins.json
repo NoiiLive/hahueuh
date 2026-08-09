@@ -41,6 +41,7 @@
     "ServerLevelEntityManagerAccessor"
   ],
   "client": [
+    "PlayerSkinLayerMixin",
     "GameRendererAccessor",
     "PostChainAccessor",
     "MouseInvertMixin",

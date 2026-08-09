@@ -12,6 +12,18 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, HahUeuh.MODID);
 
+    /** The only thing a spirit may be anchored to. */
+    public static final RegistryObject<net.minecraft.world.item.BlockItem> GLINTSTONE_ORE_ITEM =
+            ITEMS.register("glintstone_ore", () -> new net.minecraft.world.item.BlockItem(
+                    ModBlocks.GLINTSTONE_ORE.get(), new Item.Properties()));
+
+    public static final RegistryObject<net.minecraft.world.item.BlockItem> DEEPSLATE_GLINTSTONE_ORE_ITEM =
+            ITEMS.register("deepslate_glintstone_ore", () -> new net.minecraft.world.item.BlockItem(
+                    ModBlocks.DEEPSLATE_GLINTSTONE_ORE.get(), new Item.Properties()));
+
+    public static final RegistryObject<Item> GLINTSTONE =
+            ITEMS.register("glintstone", () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<SagesBoxItem> SAGES_BOX =
             ITEMS.register("sages_box", () -> new SagesBoxItem(new Item.Properties().stacksTo(1)));
 
@@ -49,6 +61,21 @@ public final class ModItems {
 
     public static final RegistryObject<SpikedClubItem> SPIKED_CLUB =
             ITEMS.register("spiked_club", () -> new SpikedClubItem(new Item.Properties().durability(500)));
+
+    public static final RegistryObject<SubaruTracksuitItem> SUBARU_JACKET =
+            ITEMS.register("subaru_jacket", () -> new SubaruTracksuitItem(
+                    ModArmorMaterials.SUBARU_TRACKSUIT, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
+
+    public static final RegistryObject<SubaruTracksuitItem> SUBARU_PANTS =
+            ITEMS.register("subaru_pants", () -> new SubaruTracksuitItem(
+                    ModArmorMaterials.SUBARU_TRACKSUIT, net.minecraft.world.item.ArmorItem.Type.LEGGINGS,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
+
+    public static final RegistryObject<SubaruTracksuitItem> SUBARU_SHOES =
+            ITEMS.register("subaru_shoes", () -> new SubaruTracksuitItem(
+                    ModArmorMaterials.SUBARU_TRACKSUIT, net.minecraft.world.item.ArmorItem.Type.BOOTS,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
 
     private static int swordDamage(double total, Tiers tier) {
         return (int) Math.round(total - 1.0 - tier.getAttackDamageBonus());

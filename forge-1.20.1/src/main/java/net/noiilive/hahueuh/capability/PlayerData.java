@@ -26,6 +26,12 @@ public class PlayerData {
     private int lifespan = -1;
     private int reputation;
     private int magicSchools;
+    private int[] spiritContracts = net.noiilive.hahueuh.SpiritContracts.empty();
+    private net.minecraft.nbt.CompoundTag spiritRoster = new net.minecraft.nbt.CompoundTag();
+    private int namedSpirits;
+    private int spiritAffinity;
+    private boolean cooldownsEnabled = true;
+    private boolean manaCostEnabled = true;
     private boolean odDepleted;
     private boolean hasTrappedEntities;
     private String storedSpell = "";
@@ -76,6 +82,18 @@ public class PlayerData {
 
     public int getMagicSchools() { return magicSchools; }
     public void setMagicSchools(int schools) { this.magicSchools = schools; }
+    public net.minecraft.nbt.CompoundTag getSpiritRoster() { return spiritRoster; }
+    public void setSpiritRoster(net.minecraft.nbt.CompoundTag value) { this.spiritRoster = value == null ? new net.minecraft.nbt.CompoundTag() : value; }
+    public int[] getSpiritContracts() { return spiritContracts; }
+    public void setSpiritContracts(int[] value) { this.spiritContracts = net.noiilive.hahueuh.SpiritContracts.normalize(value); }
+    public boolean isCooldownsEnabled() { return cooldownsEnabled; }
+    public void setCooldownsEnabled(boolean value) { this.cooldownsEnabled = value; }
+    public boolean isManaCostEnabled() { return manaCostEnabled; }
+    public void setManaCostEnabled(boolean value) { this.manaCostEnabled = value; }
+    public int getSpiritAffinity() { return spiritAffinity; }
+    public void setSpiritAffinity(int value) { this.spiritAffinity = Math.max(0, value); }
+    public int getNamedSpirits() { return namedSpirits; }
+    public void setNamedSpirits(int value) { this.namedSpirits = value; }
 
     public boolean isOdDepleted() { return odDepleted; }
     public void setOdDepleted(boolean depleted) { this.odDepleted = depleted; }
@@ -124,6 +142,12 @@ public class PlayerData {
         this.lifespan = other.lifespan;
         this.reputation = other.reputation;
         this.magicSchools = other.magicSchools;
+        this.spiritContracts = other.spiritContracts.clone();
+        this.spiritRoster = other.spiritRoster.copy();
+        this.namedSpirits = other.namedSpirits;
+        this.spiritAffinity = other.spiritAffinity;
+        this.cooldownsEnabled = other.cooldownsEnabled;
+        this.manaCostEnabled = other.manaCostEnabled;
         this.odDepleted = other.odDepleted;
         this.hasTrappedEntities = other.hasTrappedEntities;
         this.storedSpell = other.storedSpell;
@@ -152,6 +176,12 @@ public class PlayerData {
         tag.putInt("Lifespan", lifespan);
         tag.putInt("Reputation", reputation);
         tag.putInt("MagicSchools", magicSchools);
+        tag.putIntArray("SpiritContracts", spiritContracts);
+        tag.putInt("SpiritAffinity", spiritAffinity);
+        tag.putBoolean("CooldownsEnabled", cooldownsEnabled);
+        tag.putBoolean("ManaCostEnabled", manaCostEnabled);
+        tag.put("SpiritRoster", spiritRoster);
+        tag.putInt("NamedSpirits", namedSpirits);
         tag.putBoolean("OdDepleted", odDepleted);
         tag.putBoolean("HasTrappedEntities", hasTrappedEntities);
         tag.putString("StoredSpell", storedSpell);
@@ -180,6 +210,12 @@ public class PlayerData {
         lifespan = tag.contains("Lifespan") ? tag.getInt("Lifespan") : -1;
         reputation = tag.getInt("Reputation");
         magicSchools = tag.getInt("MagicSchools");
+        spiritContracts = net.noiilive.hahueuh.SpiritContracts.normalize(tag.getIntArray("SpiritContracts"));
+        spiritAffinity = tag.getInt("SpiritAffinity");
+        cooldownsEnabled = !tag.contains("CooldownsEnabled") || tag.getBoolean("CooldownsEnabled");
+        manaCostEnabled = !tag.contains("ManaCostEnabled") || tag.getBoolean("ManaCostEnabled");
+        spiritRoster = tag.getCompound("SpiritRoster");
+        namedSpirits = tag.getInt("NamedSpirits");
         odDepleted = tag.getBoolean("OdDepleted");
         hasTrappedEntities = tag.getBoolean("HasTrappedEntities");
         storedSpell = tag.getString("StoredSpell");

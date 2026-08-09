@@ -1,5 +1,8 @@
 package net.noiilive.hahueuh.command;
 
+import net.noiilive.hahueuh.SpiritData;
+import net.noiilive.hahueuh.SpiritRoster;
+import net.noiilive.hahueuh.SpiritRecord;
 import net.noiilive.hahueuh.BookOfLifeStats;
 import net.noiilive.hahueuh.ConfigMagic;
 import net.noiilive.hahueuh.ConfigMain;
@@ -12,6 +15,11 @@ import net.noiilive.hahueuh.GateDefectiveState;
 import net.noiilive.hahueuh.GateStrain;
 import net.noiilive.hahueuh.MagicSchool;
 import net.noiilive.hahueuh.ModAttachments;
+import net.noiilive.hahueuh.NamedSpirit;
+import net.noiilive.hahueuh.SpiritArts;
+import net.noiilive.hahueuh.SpiritContracts;
+import net.noiilive.hahueuh.SpiritSummons;
+import net.noiilive.hahueuh.SpiritRank;
 import net.noiilive.hahueuh.ConfigPlayer;
 import net.noiilive.hahueuh.PlayerStats;
 import net.noiilive.hahueuh.StatBonuses;
@@ -26,6 +34,7 @@ import net.noiilive.hahueuh.network.SlothVariant;
 import net.noiilive.hahueuh.network.WitchFactorAuthority;
 import net.noiilive.hahueuh.snapshot.PlayerAuthorityManager;
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -37,6 +46,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -144,6 +154,17 @@ public class RezeroCommand {
                                 .executes(RezeroCommand::runAllyAttacksGet)
                                 .then(Commands.argument("value", BoolArgumentType.bool())
                                         .executes(RezeroCommand::runAllyAttacksSet))))
+                .then(buildSpiritCommand())
+                .then(Commands.literal("cooldown")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("value", BoolArgumentType.bool())
+                                        .executes(RezeroCommand::runSetCooldownsEnabled))))
+                .then(Commands.literal("manacost")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("value", BoolArgumentType.bool())
+                                        .executes(RezeroCommand::runSetManaCostEnabled))))
                 .then(Commands.literal("race")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())
@@ -636,6 +657,337 @@ public class RezeroCommand {
                 target.getName(), output
         ).withStyle(ChatFormatting.LIGHT_PURPLE), false);
         return output;
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildSpiritCommand() {
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> add =
+                Commands.literal("add");
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> remove =
+                Commands.literal("remove");
+        remove.then(Commands.literal("all").executes(RezeroCommand::runSpiritRemoveAll));
+
+        for (MagicSchool school : MagicSchool.values()) {
+            com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> addSchool =
+                    Commands.literal(school.id);
+            for (SpiritRank rank : SpiritRank.values()) {
+                addSchool.then(Commands.literal(rank.id)
+                        .executes(ctx -> runSpiritAdd(ctx, school, rank)));
+            }
+            add.then(addSchool);
+            com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> removeSchool =
+                    Commands.literal(school.id);
+            for (SpiritRank rank : SpiritRank.values()) {
+                removeSchool.then(Commands.literal(rank.id)
+                        .executes(ctx -> runSpiritRemove(ctx, school, rank)));
+            }
+            remove.then(removeSchool);
+        }
+
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> addNamed =
+                Commands.literal("named");
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> removeNamed =
+                Commands.literal("named");
+        for (NamedSpirit spirit : NamedSpirit.values()) {
+            addNamed.then(Commands.literal(spirit.id)
+                    .executes(ctx -> runSpiritAddNamed(ctx, spirit)));
+            removeNamed.then(Commands.literal(spirit.id)
+                    .executes(ctx -> runSpiritRemoveNamed(ctx, spirit)));
+        }
+        add.then(addNamed);
+        remove.then(removeNamed);
+
+        // The permission gate sits on the SUBCOMMANDS, not on "spirit", so unanchor stays reachable
+        // without op -- it is a repair for a player's own stuck spirits, and runSpiritUnanchor* refuse
+        // a target other than the caller unless they are an operator.
+        return Commands.literal("spirit")
+                .then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.literal("get")
+                                .requires(source -> source.hasPermission(2))
+                                .executes(RezeroCommand::runSpiritGet))
+                        .then(Commands.literal("affinity")
+                                .requires(source -> source.hasPermission(2))
+                                // get or set must be stated: a bare number silently meaning "write" is too
+                                // easy to fire by accident on a hidden stat.
+                                .then(Commands.literal("get").executes(RezeroCommand::runSpiritAffinity))
+                                .then(Commands.literal("set")
+                                        .then(Commands.argument("value", IntegerArgumentType.integer(0))
+                                                .executes(RezeroCommand::runSetSpiritAffinity))))
+                        .then(Commands.literal("unanchor")
+                                .executes(RezeroCommand::runSpiritUnanchorList)
+                                .then(Commands.literal("all").executes(RezeroCommand::runSpiritUnanchorAll))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .suggests(RezeroCommand::suggestAnchoredSpirits)
+                                        .executes(RezeroCommand::runSpiritUnanchor)))
+                        .then(add.requires(source -> source.hasPermission(2)))
+                        .then(remove.requires(source -> source.hasPermission(2))));
+    }
+
+    /**
+     * Waives skill cooldowns for one player REGARDLESS of gamemode, so a survival player can be
+     * exempted for testing or an event without being handed creative.
+     */
+    private static int runSetCooldownsEnabled(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        boolean value = BoolArgumentType.getBool(ctx, "value");
+        net.noiilive.hahueuh.PlayerExemptions.setCooldownsEnabled(target, value);
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                value ? "hahueuh.command.cooldowns_on" : "hahueuh.command.cooldowns_off",
+                target.getName()).withStyle(ChatFormatting.GREEN), true);
+        return value ? 1 : 0;
+    }
+
+    /** Waives casting costs for one player, again independently of gamemode. */
+    private static int runSetManaCostEnabled(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        boolean value = BoolArgumentType.getBool(ctx, "value");
+        net.noiilive.hahueuh.PlayerExemptions.setManaCostEnabled(target, value);
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                value ? "hahueuh.command.manacost_on" : "hahueuh.command.manacost_off",
+                target.getName()).withStyle(ChatFormatting.GREEN), true);
+        return value ? 1 : 0;
+    }
+
+    /** Clamped to the configured cap, like every other stat setter. */
+    private static int runSetSpiritAffinity(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int max = ConfigMagic.SPIRIT_AFFINITY_MAX.getAsInt();
+        int requested = IntegerArgumentType.getInteger(ctx, "value");
+        int value = Math.max(0, Math.min(requested, max));
+        net.noiilive.hahueuh.SpiritAffinity.set(target, value);
+        if (value != requested) {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "hahueuh.command.value_clamped", requested, value), false);
+        }
+        return runSpiritAffinity(ctx);
+    }
+
+    /** The only way to see affinity: it is hidden from every UI on purpose. */
+    private static int runSpiritAffinity(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int value = net.noiilive.hahueuh.SpiritAffinity.get(target);
+        int max = ConfigMagic.SPIRIT_AFFINITY_MAX.getAsInt();
+        int percent = (int) Math.round(value * 100.0 / Math.max(1, max));
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "hahueuh.command.spirit_affinity", value, max, percent), false);
+        return value;
+    }
+
+    /** Wipes every contract, graded and named, and strips any stones that held them. */
+    private static int runSpiritRemoveAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int removed = SpiritData.roster(target).size();
+        for (SpiritRecord record : SpiritData.roster(target)) {
+            net.noiilive.hahueuh.SpiritAnchor.clearBound(target, record.id());
+        }
+        SpiritData.setRoster(target, new java.util.ArrayList<>());
+        for (net.minecraft.world.item.ItemStack stack : net.noiilive.hahueuh.SpiritAnchor.carriedAnchors(target)) {
+            net.noiilive.hahueuh.SpiritAnchor.clear(stack);
+        }
+        target.setData(ModAttachments.PLAYER_NAMED_SPIRITS.get(), 0);
+        int total = removed;
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirits_removed", total), true);
+        return total;
+    }
+
+    /**
+     * A player may unanchor their OWN spirits without op; touching anyone else needs permission 2.
+     * Returns false and complains when refused.
+     */
+    private static boolean mayUnanchor(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (ctx.getSource().hasPermission(2)) return true;
+        if (ctx.getSource().getEntity() == target) return true;
+        ctx.getSource().sendFailure(Component.translatable("hahueuh.command.unanchor_not_self"));
+        return false;
+    }
+
+    /** Frees every anchored spirit at once, stones included. */
+    private static int runSpiritUnanchorAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        if (!mayUnanchor(ctx, target)) return 0;
+        int freed = 0;
+        for (SpiritRecord record : SpiritRoster.anchored(SpiritData.roster(target))) {
+            SpiritData.update(target, record.withAnchored(false));
+            net.noiilive.hahueuh.SpiritAnchor.clearBound(target, record.id());
+            freed++;
+        }
+        for (net.minecraft.world.item.ItemStack stack : net.noiilive.hahueuh.SpiritAnchor.carriedAnchors(target)) {
+            net.noiilive.hahueuh.SpiritAnchorData data = net.noiilive.hahueuh.SpiritAnchor.read(stack);
+            if (data != null && data.isNamed()) {
+                net.noiilive.hahueuh.SpiritAnchor.clear(stack);
+                freed++;
+            }
+        }
+        int total = freed;
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirits_unanchored", total), true);
+        return total;
+    }
+
+    /** Completes on the target's own anchored spirit names, quoted so spaces survive. */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestAnchoredSpirits(
+            CommandContext<CommandSourceStack> ctx,
+            com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        try {
+            ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+            for (String label : anchoredNames(target)) {
+                if (label.toLowerCase(java.util.Locale.ROOT)
+                        .startsWith(builder.getRemaining().toLowerCase(java.util.Locale.ROOT))) {
+                    builder.suggest(label);
+                }
+            }
+        } catch (Exception ignored) {
+            // The player argument may not be resolvable yet while the user is still typing.
+        }
+        return builder.buildFuture();
+    }
+
+    /**
+     * Anchored spirit names, INCLUDING named spirits like Puck -- their anchor is a crystal too, and
+     * leaving them out meant Puck could never be unanchored.
+     */
+    private static java.util.List<String> anchoredNames(ServerPlayer target) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (SpiritRecord record : SpiritRoster.anchored(SpiritData.roster(target))) {
+            out.add(record.displayName().getString());
+        }
+        for (net.minecraft.world.item.ItemStack stack : net.noiilive.hahueuh.SpiritAnchor.carriedAnchors(target)) {
+            net.noiilive.hahueuh.SpiritAnchorData data = net.noiilive.hahueuh.SpiritAnchor.read(stack);
+            if (data != null && data.isNamed()) out.add(data.displayName().getString());
+        }
+        return out;
+    }
+
+    /** Lists what is anchored, so the player can see the exact name to pass. */
+    private static int runSpiritUnanchorList(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        if (!mayUnanchor(ctx, target)) return 0;
+        java.util.List<String> anchored = anchoredNames(target);
+        if (anchored.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.no_anchored_spirits"), false);
+            return 0;
+        }
+        for (String label : anchored) {
+            ctx.getSource().sendSuccess(() -> Component.literal(label), false);
+        }
+        return anchored.size();
+    }
+
+    /**
+     * Frees a named spirit. Deliberately a NO-OP when it is not anchored, so it is safe to run as a
+     * blind repair when a crystal was lost in a way the destruction hooks missed.
+     */
+    private static int runSpiritUnanchor(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        if (!mayUnanchor(ctx, target)) return 0;
+        String wanted = StringArgumentType.getString(ctx, "name");
+        for (SpiritRecord record : SpiritRoster.anchored(SpiritData.roster(target))) {
+            if (record.displayName().getString().equalsIgnoreCase(wanted)) {
+                SpiritData.update(target, record.withAnchored(false));
+                // Clearing only the flag left the stone still showing its spirit; strip the crystal too
+                // so the item and the roster agree.
+                net.noiilive.hahueuh.SpiritAnchor.clearBound(target, record.id());
+                ctx.getSource().sendSuccess(() -> Component.translatable(
+                        "hahueuh.command.spirit_unanchored", record.displayName()), true);
+                return 1;
+            }
+        }
+        // Named spirits are not roster records; their anchor is the crystal itself, so freeing one
+        // means stripping the stone.
+        for (net.minecraft.world.item.ItemStack stack : net.noiilive.hahueuh.SpiritAnchor.carriedAnchors(target)) {
+            net.noiilive.hahueuh.SpiritAnchorData data = net.noiilive.hahueuh.SpiritAnchor.read(stack);
+            if (data == null || !data.isNamed()) continue;
+            if (data.displayName().getString().equalsIgnoreCase(wanted)) {
+                net.noiilive.hahueuh.SpiritAnchor.clear(stack);
+                ctx.getSource().sendSuccess(() -> Component.translatable(
+                        "hahueuh.command.spirit_unanchored", data.displayName()), true);
+                return 1;
+            }
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.no_anchored_spirits"), false);
+        return 0;
+    }
+
+    private static int runSpiritGet(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        java.util.List<Component> spirits = SpiritContracts.describe(
+                target.getData(ModAttachments.PLAYER_SPIRIT_CONTRACTS.get()),
+                target.getData(ModAttachments.PLAYER_NAMED_SPIRITS.get()));
+        if (spirits.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_none",
+                    target.getName()).withStyle(ChatFormatting.GRAY), false);
+            return 1;
+        }
+        MutableComponent list = Component.empty();
+        for (int i = 0; i < spirits.size(); i++) {
+            if (i > 0) list.append(Component.literal(", "));
+            list.append(spirits.get(i));
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_get",
+                target.getName(), list).withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    private static int runSpiritAdd(CommandContext<CommandSourceStack> ctx,
+                                    MagicSchool school, SpiritRank rank) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int[] counts = target.getData(ModAttachments.PLAYER_SPIRIT_CONTRACTS.get());
+        target.setData(ModAttachments.PLAYER_SPIRIT_CONTRACTS.get(),
+                SpiritContracts.add(counts, school, rank));
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_added",
+                SpiritContracts.elementalName(school, rank), target.getName())
+                .withStyle(ChatFormatting.AQUA), true);
+        return 1;
+    }
+
+    private static int runSpiritRemove(CommandContext<CommandSourceStack> ctx,
+                                       MagicSchool school, SpiritRank rank) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int[] reduced = SpiritContracts.remove(
+                target.getData(ModAttachments.PLAYER_SPIRIT_CONTRACTS.get()), school, rank);
+        if (reduced == null) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.spirit_missing",
+                    target.getName()));
+            return 0;
+        }
+        target.setData(ModAttachments.PLAYER_SPIRIT_CONTRACTS.get(), reduced);
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_removed",
+                SpiritContracts.elementalName(school, rank), target.getName())
+                .withStyle(ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int runSpiritAddNamed(CommandContext<CommandSourceStack> ctx,
+                                         NamedSpirit spirit) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int mask = target.getData(ModAttachments.PLAYER_NAMED_SPIRITS.get());
+        if (ConfigMain.SINGLE_NAMED_SPIRIT_HOLDER.get()) {
+            SpiritArts.transferNamed(ctx.getSource().getServer(), spirit, target);
+        }
+        target.setData(ModAttachments.PLAYER_NAMED_SPIRITS.get(),
+                SpiritContracts.withNamed(mask, spirit, true));
+        SpiritSummons.onNamedContracted(target, spirit);
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_added",
+                Component.translatable(spirit.translationKey), target.getName())
+                .withStyle(ChatFormatting.AQUA), true);
+        return 1;
+    }
+
+    private static int runSpiritRemoveNamed(CommandContext<CommandSourceStack> ctx,
+                                            NamedSpirit spirit) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int mask = target.getData(ModAttachments.PLAYER_NAMED_SPIRITS.get());
+        if (!SpiritContracts.hasNamed(mask, spirit)) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.spirit_missing",
+                    target.getName()));
+            return 0;
+        }
+        target.setData(ModAttachments.PLAYER_NAMED_SPIRITS.get(),
+                SpiritContracts.withNamed(mask, spirit, false));
+        net.noiilive.hahueuh.SpiritRevocations.get(ctx.getSource().getServer()).clearOwner(spirit, target.getUUID());
+        SpiritSummons.onNamedReleased(ctx.getSource().getServer(), target.getUUID(), spirit);
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_removed",
+                Component.translatable(spirit.translationKey), target.getName())
+                .withStyle(ChatFormatting.GRAY), true);
+        return 1;
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> magicCommand() {

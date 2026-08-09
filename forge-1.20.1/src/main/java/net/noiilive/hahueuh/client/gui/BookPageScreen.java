@@ -21,7 +21,14 @@ public abstract class BookPageScreen extends Screen {
     private static final int TAB_W = 32;
     private static final int TAB_H = 16;
     private static final int TAB_X = 269;
-    private static final int[] TAB_Y = {16, 35, 54, 73, 92};
+    // Derived, not a fixed list: the old literal array had exactly five entries and adding a sixth
+    // book tab crashed the screen with an index out of bounds.
+    private static final int TAB_Y_FIRST = 16;
+    private static final int TAB_Y_STEP = 19;
+
+    private static int tabY(BookTab tab) {
+        return TAB_Y_FIRST + tab.ordinal() * TAB_Y_STEP;
+    }
 
     protected int left;
     protected int top;
@@ -59,7 +66,7 @@ public abstract class BookPageScreen extends Screen {
         BookTab hovered = bookTabAt(mouseX, mouseY);
         for (BookTab tab : BookTab.values()) {
             int x = left + TAB_X;
-            int y = top + TAB_Y[tab.ordinal()];
+            int y = top + tabY(tab);
             graphics.blit(BOOK_TAB, x, y, TAB_W, TAB_H,
                     0f, tab == hovered ? TAB_H : 0f, TAB_W, TAB_H, TAB_W, TAB_H * 2);
         }
@@ -75,7 +82,7 @@ public abstract class BookPageScreen extends Screen {
     @Nullable
     protected BookTab bookTabAt(double mouseX, double mouseY) {
         for (BookTab tab : BookTab.values()) {
-            if (isHovering(mouseX, mouseY, left + TAB_X, top + TAB_Y[tab.ordinal()], TAB_W, TAB_H)) {
+            if (isHovering(mouseX, mouseY, left + TAB_X, top + tabY(tab), TAB_W, TAB_H)) {
                 return tab;
             }
         }

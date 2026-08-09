@@ -12,6 +12,11 @@ public final class HahUeuhAbilities {
 
     public static final ResourceLocation RETURN_BY_DEATH_AUTHORITY =
             new ResourceLocation(HahUeuh.MODID, "return_by_death");
+    public static final ResourceLocation SPIRITUAL_GENERAL = new ResourceLocation(HahUeuh.MODID, "spiritual_general");
+    public static final ResourceLocation SPIRIT_COMMUNE = new ResourceLocation(HahUeuh.MODID, "spirit_commune");
+    public static final ResourceLocation SPIRIT_RENAME = new ResourceLocation(HahUeuh.MODID, "spirit_rename");
+    public static final ResourceLocation ANCHOR_SPIRIT = new ResourceLocation(HahUeuh.MODID, "anchor_spirit");
+
     public static final ResourceLocation DOMAIN_AUTHORITY =
             new ResourceLocation(HahUeuh.MODID, "domain");
     public static final ResourceLocation FINGER_AUTHORITY =
@@ -124,6 +129,9 @@ public final class HahUeuhAbilities {
         event.register(Authority.builder(FINGER_AUTHORITY)
                 .translationKey("hahueuh.authority.finger")
                 .sortPriority(10)
+                .build());
+        event.register(Authority.builder(SPIRITUAL_GENERAL)
+                .translationKey("hahueuh.authority.spiritual_general")
                 .build());
         event.register(Authority.builder(MagicSchool.GENERAL_AUTHORITY)
                 .translationKey("hahueuh.authority.magic_general")

@@ -95,44 +95,138 @@ public class SpellCasting {
             actionBar(player, "hahueuh.message.spell_gate_no_release", ChatFormatting.RED);
             return;
         }
+        // Borrowed magic is limited by the lender: a lesser spirit cannot teach a spell it could not
+        // carry itself. Magic in the player's own gate is unaffected.
+        if (!net.noiilive.hahueuh.SpiritSpellAccess.allows(player, spell.school(), spell.totalMana())) {
+            actionBar(player, "hahueuh.message.spell_beyond_spirit", ChatFormatting.RED);
+            return;
+        }
+        // Borrowed magic needs the lender at hand: the anchor carried, or the spirit summoned.
+        if (!spell.school().acquiredNatively(data)
+                && !net.noiilive.hahueuh.SpiritSpellAccess.present(player, spell.school())) {
+            actionBar(player, "hahueuh.message.spirit_absent", ChatFormatting.RED);
+            return;
+        }
 
         int output = net.noiilive.hahueuh.StatBonuses.effectiveGateOutput(data);
         int efficiency = net.noiilive.hahueuh.StatBonuses.effectiveGateEfficiency(data);
         int manaPerTick = spell.manaPerTick();
 
         boolean creative = player.isCreative();
-        double ratio = (double) manaPerTick / output;
+        // A borrowed cast is pushed through the SPIRIT's gate, not the caster's, so the strain check
+        // has to measure the lender. Judging it by the player's own output made a spell their gate
+        // could not handle blow out that gate -- even though they were never the one casting it.
+        boolean ownSchool = spell.school().acquiredNatively(data);
+        // Whichever gate can actually carry it. For magic the caster owns, strong spirits must not be
+        // held back by a weak personal gate -- and a weak spirit must not bar a spell the caster
+        // could push themselves.
+        int lent = net.noiilive.hahueuh.SpiritSpellAccess.lentOutput(player, spell.school());
+        int castOutput = ownSchool ? Math.max(output, lent) : lent;
+        double ratio = (double) manaPerTick / castOutput;
         if (!creative && ratio >= ConfigMagic.CAST_FAIL_RATIO.get()) {
+            if (!ownSchool) {
+                // The spirit is simply not strong enough. No strain, no fatigue: nothing passed
+                // through the caster to injure them.
+                actionBar(player, "hahueuh.message.spirit_output_too_low", ChatFormatting.RED);
+                return;
+            }
             failCast(player);
             return;
         }
 
         int totalMana = manaOverride != null ? manaOverride : spell.totalMana();
-        int effectiveCost = effectiveManaCost(totalMana, efficiency);
-        boolean willFizzle = !creative && data.getManaCurrent() + data.getOdCurrent() < effectiveCost;
+        int currentMana = data.getManaCurrent();
+        int currentOd = data.getOdCurrent();
 
-        int duration = Math.max(1, (int) Math.ceil((double) totalMana / output));
-        boolean straining = output < manaPerTick;
-        activeCasts.put(id, new ActiveCast(spell, duration, effectiveCost, straining, willFizzle, forStorage));
+        // Funding order: the caster's own mana, then contracted elemental spirits OF THIS SPELL'S
+        // SCHOOL, then a bodied spirit like Beatrice if she shares the school. A spirit only ever
+        // lends power to its own element, so yin contracts do nothing for a fire spell. Od stays the
+        // final overdraw and is never part of the shared pool.
+        net.noiilive.hahueuh.MagicSchool school = spell.school();
+        java.util.List<Phase> phases = new java.util.ArrayList<>();
+        int unfunded = totalMana;
+
+
+        // Spirits always pay FIRST, even for magic the caster owns: Spirit -> own mana -> Od. The
+        // trailing self phase drains mana then Od through drainReservoir, so that ordering falls out
+        // of simply putting the spirit phases ahead of it.
+        int poolMana = net.noiilive.hahueuh.SpiritMana.current(player, school);
+        if (unfunded > 0 && poolMana > 0) {
+            // The spirits shape their own share, so THEIR pooled gate applies, not the caster's. The
+            // per-rank contributions stack additively across every spirit of the school.
+            int poolOutput = net.noiilive.hahueuh.SpiritMana.outputOf(player, school);
+            int poolEfficiency = net.noiilive.hahueuh.SpiritMana.efficiencyOf(player, school);
+            int progress = Math.min(unfunded, progressFundedBy(poolMana, poolEfficiency));
+            if (progress > 0) {
+                phases.add(Phase.pool(progress, poolOutput, poolEfficiency, school));
+                unfunded -= progress;
+            }
+        }
+
+        net.minecraft.world.entity.Mob spirit = net.noiilive.hahueuh.SpiritAssist.findSpirit(player);
+        int spiritMana = 0;
+        if (unfunded > 0 && spirit != null && net.noiilive.hahueuh.MobMagic.hasSchool(spirit, school)) {
+            spiritMana = net.noiilive.hahueuh.SpiritAssist.availableMana(spirit);
+            phases.add(Phase.entity(unfunded,
+                    Math.max(1, net.noiilive.hahueuh.MobMagic.output(spirit)),
+                    Math.max(1, net.noiilive.hahueuh.MobMagic.efficiency(spirit)),
+                    spirit.getUUID()));
+            unfunded = 0;
+        }
+
+        if (unfunded > 0) {
+            if (!ownSchool) {
+                // Borrowed magic has no Od to fall back on -- if the spirit is short, the cast simply
+                // fails rather than quietly billing the caster's own life force.
+                actionBar(player, "hahueuh.message.spirit_out_of_mana", ChatFormatting.RED);
+                return;
+            }
+            phases.add(Phase.self(unfunded, output, efficiency));
+        }
+
+        int totalCost = 0;
+        for (Phase phase : phases) totalCost += phase.cost;
+        boolean assisted = phases.stream().anyMatch(p -> p.kind != Phase.SELF);
+        // Borrowed magic has no access to the caster's own reserves, so the prediction must not count
+        // them either -- otherwise a cast reads as viable and then dies partway.
+        int available = ownSchool ? currentMana + poolMana + spiritMana + currentOd
+                : poolMana + spiritMana;
+        boolean willFizzle = !creative && available < totalCost;
+        // Strain only if the caster actually ends up paying for part of it: with spirits covering the
+        // whole cast there is no self phase, and nothing passes through their gate to strain it.
+        boolean hasSelfPhase = phases.stream().anyMatch(p -> p.kind == Phase.SELF);
+        boolean straining = hasSelfPhase && output < manaPerTick;
+        activeCasts.put(id, new ActiveCast(spell, phases, ownSchool, straining, willFizzle, forStorage));
+        if (assisted) {
+            net.noiilive.hahueuh.SpiritEffects.spawnCastParticles(player, school);
+            net.noiilive.hahueuh.SpiritEffects.announceAssist(player, school);
+        }
         player.level().playSound(null, player.blockPosition(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6f, 0.7f);
         if (!forStorage) broadcastChant(player, spell);
         applyCastingSlow(player);
 
-        SpellHeat.addHeat(player, SpellHeat.heatFor(manaPerTick));
+        // Heat and strain are the cost of pushing power through YOUR OWN gate. A share carried by
+        // spirits never passes through it, so a cast funded purely by them leaves the caster cool.
+        int selfShare = 0;
+        for (Phase phase : phases) if (phase.kind == Phase.SELF) selfShare += phase.ticks;
+        if (selfShare > 0) {
+            int heat = (int) Math.round(SpellHeat.heatFor(manaPerTick)
+                    * (selfShare / (double) Math.max(1, totalTicksOf(phases))));
+            if (heat > 0) SpellHeat.addHeat(player, heat);
+        }
+    }
+
+    public boolean isCasting(ServerPlayer player) {
+        return activeCasts.containsKey(player.getUUID());
     }
 
     private static void broadcastChant(ServerPlayer player, Spell spell) {
-        MinecraftServer server = player.getServer();
-        if (server == null) return;
-        Component spellName = Component.translatable("hahueuh.ability." + spell.id().getPath());
-        Component message = Component.literal("<").append(player.getDisplayName()).append("> ")
-                .append(spellName).append("!");
-        server.getPlayerList().broadcastSystemMessage(message, false);
+        net.noiilive.hahueuh.SpellChant.broadcast(player, spell.id());
     }
 
     private static void drainReservoir(ServerPlayer player, int amount) {
-        if (player.isCreative()) return;
+        if (net.noiilive.hahueuh.PlayerExemptions.skipsCosts(player)) return;
         PlayerData data = PlayerData.get(player);
         int mana = data.getManaCurrent();
         int fromMana = Math.min(amount, mana);
@@ -153,6 +247,22 @@ public class SpellCasting {
             HahUeuh.CRIPPLED_STATE.afflict(player);
             HahUeuh.INSANITY.raiseToMax(player);
         }
+    }
+
+    /**
+     * The spell progress a given pool can pay for at some efficiency -- the inverse of
+     * {@link #effectiveManaCost}, used to work out where a cast hands over to the spirit.
+     */
+    private static int totalTicksOf(java.util.List<Phase> phases) {
+        int ticks = 0;
+        for (Phase phase : phases) ticks += phase.ticks;
+        return ticks;
+    }
+
+    private static int progressFundedBy(int mana, int efficiency) {
+        if (mana <= 0) return 0;
+        double baseline = ConfigMagic.CAST_EFFICIENCY_BASELINE.get();
+        return (int) Math.floor(mana * efficiency / baseline);
     }
 
     private static int effectiveManaCost(int rawTotal, int efficiency) {
@@ -240,15 +350,32 @@ public class SpellCasting {
             }
             cast.elapsed++;
 
-            int targetDrain = (int) Math.round((double) cast.effectiveCost * cast.elapsed / cast.totalTicks);
-            int drainNow = targetDrain - cast.drainedSoFar;
-            if (drainNow > 0) {
-                drainReservoir(player, drainNow);
-                cast.drainedSoFar = targetDrain;
-                net.noiilive.hahueuh.HahUeuh.STAT_EFFECTS.awardManaSpent(player, drainNow);
+            // Walk the funding phases in order; each pays its own share at its own rate.
+            int acc = 0;
+            int costAcc = 0;
+            Phase active = null;
+            int intoPhase = 0;
+            for (Phase phase : cast.phases) {
+                if (cast.elapsed <= acc + phase.ticks) {
+                    active = phase;
+                    intoPhase = cast.elapsed - acc;
+                    break;
+                }
+                acc += phase.ticks;
+                costAcc += phase.cost;
+            }
+            if (active != null) {
+                int targetDrain = costAcc
+                        + (int) Math.round((double) active.cost * intoPhase / Math.max(1, active.ticks));
+                int drainNow = targetDrain - cast.drainedSoFar;
+                if (drainNow > 0) {
+                    applyPhaseDrain(player, active, drainNow, cast.ownSchool);
+                    cast.drainedSoFar = targetDrain;
+                }
             }
 
-            if (cast.straining && ++cast.strainTicks >= TICKS_PER_SECOND) {
+            if (cast.straining && active != null && active.kind == Phase.SELF
+                    && ++cast.strainTicks >= TICKS_PER_SECOND) {
                 cast.strainTicks -= TICKS_PER_SECOND;
                 GateStrain.addStrain(player, ConfigMagic.CAST_STRAIN_PER_SECOND.get());
             }
@@ -292,7 +419,6 @@ public class SpellCasting {
     }
 
     public void startCooldown(ServerPlayer player, Spell spell) {
-        if (player.isCreative()) return;
         int seconds = spell.cooldownSeconds();
         if (seconds <= 0) return;
         setCooldown(player, spell.cooldownId(), seconds);
@@ -311,6 +437,9 @@ public class SpellCasting {
     }
 
     private void setCooldown(ServerPlayer player, ResourceLocation cooldownId, int seconds) {
+        // Gated HERE rather than in startCooldown, so every route in -- lockOutAllSpells, the cast
+        // override, anything future -- honours the waiver without repeating the check.
+        if (net.noiilive.hahueuh.PlayerExemptions.skipsCooldowns(player)) return;
         int ticks = seconds * TICKS_PER_SECOND;
         cooldownEnd.computeIfAbsent(player.getUUID(), k -> new HashMap<>())
                 .put(cooldownId, worldTime(player) + ticks);
@@ -425,22 +554,85 @@ public class SpellCasting {
         player.displayClientMessage(Component.translatable(key).withStyle(color), true);
     }
 
+    /**
+     * One funding source for a slice of a cast. A cast is split into phases so each source spends at
+     * its OWN output and efficiency -- the caster's gate for their own mana and for a bodiless
+     * spirit's pool, but a bodied spirit's own gate for the share it covers.
+     */
+    private static final class Phase {
+        static final int SELF = 0;
+        static final int POOL = 1;
+        static final int ENTITY = 2;
+
+        final int ticks;
+        final int cost;
+        final int kind;
+        final net.noiilive.hahueuh.MagicSchool school;
+        final UUID entityId;
+
+        private Phase(int progress, int output, int efficiency, int kind,
+                      net.noiilive.hahueuh.MagicSchool school, UUID entityId) {
+            this.ticks = Math.max(1, (int) Math.ceil((double) progress / output));
+            this.cost = effectiveManaCost(progress, efficiency);
+            this.kind = kind;
+            this.school = school;
+            this.entityId = entityId;
+        }
+
+        static Phase self(int progress, int output, int efficiency) {
+            return new Phase(progress, output, efficiency, SELF, null, null);
+        }
+
+        static Phase pool(int progress, int output, int efficiency,
+                          net.noiilive.hahueuh.MagicSchool school) {
+            return new Phase(progress, output, efficiency, POOL, school, null);
+        }
+
+        static Phase entity(int progress, int output, int efficiency, UUID entityId) {
+            return new Phase(progress, output, efficiency, ENTITY, null, entityId);
+        }
+    }
+
+    /** Anything a spirit cannot cover falls back to the caster as an ordinary overdraw. */
+    private static void applyPhaseDrain(ServerPlayer player, Phase phase, int amount, boolean ownSchool) {
+        switch (phase.kind) {
+            case Phase.POOL -> {
+                int paid = net.noiilive.hahueuh.SpiritMana.drain(player, phase.school, amount);
+                // Only magic the caster owns may overdraw onto them; borrowed magic simply goes unpaid.
+                if (paid < amount && ownSchool) drainReservoir(player, amount - paid);
+            }
+            case Phase.ENTITY -> {
+                int paid = net.noiilive.hahueuh.SpiritAssist.drain(
+                        net.noiilive.hahueuh.SpiritAssist.resolve(player, phase.entityId), amount);
+                if (paid < amount && ownSchool) drainReservoir(player, amount - paid);
+            }
+            default -> {
+                drainReservoir(player, amount);
+                HahUeuh.STAT_EFFECTS.awardManaSpent(player, amount);
+            }
+        }
+    }
+
     private static final class ActiveCast {
         final Spell spell;
+        final java.util.List<Phase> phases;
+        final boolean ownSchool;
         final int totalTicks;
-        final int effectiveCost;
         final boolean straining;
         final boolean willFizzle;
+        final boolean forStorage;
         int elapsed;
         int drainedSoFar;
         int strainTicks;
 
-        final boolean forStorage;
-
-        ActiveCast(Spell spell, int totalTicks, int effectiveCost, boolean straining, boolean willFizzle, boolean forStorage) {
+        ActiveCast(Spell spell, java.util.List<Phase> phases, boolean ownSchool,
+                   boolean straining, boolean willFizzle, boolean forStorage) {
             this.spell = spell;
-            this.totalTicks = totalTicks;
-            this.effectiveCost = effectiveCost;
+            this.phases = phases;
+            this.ownSchool = ownSchool;
+            int ticks = 0;
+            for (Phase phase : phases) ticks += phase.ticks;
+            this.totalTicks = Math.max(1, ticks);
             this.straining = straining;
             this.willFizzle = willFizzle;
             this.forStorage = forStorage;

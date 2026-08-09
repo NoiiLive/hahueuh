@@ -148,6 +148,7 @@ public final class FootprintRenderer {
             case FootprintTracker.CATEGORY_HOSTILE -> FootprintModel.TEXTURE_RED;
             case FootprintTracker.CATEGORY_PLAYER -> FootprintModel.TEXTURE_WHITE;
             case FootprintTracker.CATEGORY_WITCH_FACTOR -> FootprintModel.TEXTURE_PURPLE;
+            case FootprintTracker.CATEGORY_MANA -> FootprintModel.TEXTURE_LIGHT_BLUE;
             default -> FootprintModel.TEXTURE_GREEN;
         };
     }

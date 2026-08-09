@@ -44,6 +44,6 @@ public final class GuiltywhipItem extends Item {
                                   net.minecraft.world.level.Level level,
                                   net.minecraft.core.BlockPos pos,
                                   net.minecraft.world.entity.player.Player player) {
-        return player.isCreative();
+        return false;
     }
 }

@@ -37,6 +37,8 @@ public final class StatEffects {
     private static final int REFRESH_INTERVAL_TICKS = 20;
 
     private static final UUID HEALTH_ID = UUID.fromString("2f1c0a6e-2f7a-4f0f-9a55-0c1c1e6b0a01");
+    private static final UUID HEALTH_ROUND_ID = UUID.fromString("2f1c0a6e-2f7a-4f0f-9a55-0c1c1e6b0a02");
+    private static final UUID HEALTH_PROBE_ID = UUID.fromString("2f1c0a6e-2f7a-4f0f-9a55-0c1c1e6b0a03");
     private static final UUID SPEED_ID = UUID.fromString("2f1c0a6e-2f7a-4f0f-9a55-0c1c1e6b0a02");
     private static final UUID ATTACK_SPEED_ID = UUID.fromString("2f1c0a6e-2f7a-4f0f-9a55-0c1c1e6b0a03");
 
@@ -59,7 +61,32 @@ public final class StatEffects {
                 : StatBonuses.bonus(data, PlayerStat.REFLEXES, ConfigPlayer.REFLEXES_ATTACK_SPEED_BONUS.get());
         setModifier(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, "hahueuh:stat_attack_speed", attackSpeed);
 
+        roundMaxHealth(player);
+
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
+    private static void roundMaxHealth(ServerPlayer player) {
+        AttributeInstance instance = player.getAttribute(Attributes.MAX_HEALTH);
+        if (instance == null) return;
+        instance.removeModifier(HEALTH_ROUND_ID);
+        double raw = instance.getValue();
+        double delta = Math.ceil(raw - 1.0E-4) - raw;
+        if (Math.abs(delta) < 1.0E-4) return;
+        instance.addTransientModifier(new AttributeModifier(
+                HEALTH_ROUND_ID, "hahueuh:stat_tenacity_health_round",
+                delta / additionScale(instance), AttributeModifier.Operation.ADDITION));
+    }
+
+    private static double additionScale(AttributeInstance instance) {
+        double before = instance.getValue();
+        instance.addTransientModifier(new AttributeModifier(
+                HEALTH_PROBE_ID, "hahueuh:stat_tenacity_health_probe",
+                1.0, AttributeModifier.Operation.ADDITION));
+        double after = instance.getValue();
+        instance.removeModifier(HEALTH_PROBE_ID);
+        double scale = after - before;
+        return scale <= 1.0E-6 ? 1.0 : scale;
     }
 
     private static void setModifier(ServerPlayer player, Attribute attribute, UUID modifierId,

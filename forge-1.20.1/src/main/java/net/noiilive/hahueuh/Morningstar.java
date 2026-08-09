@@ -23,6 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Morningstar {
 
     private static final double HEAD_SYNC_RANGE = 64.0;
+    private static final int SPIN_LOOP_TICKS = 24;
+    private static final double CHAIN_RATTLE_SPEED = 0.06;
 
     private final Map<UUID, MorningstarPhysics.State> states = new ConcurrentHashMap<>();
 
@@ -33,7 +35,7 @@ public final class Morningstar {
 
         if (spin && MorningstarPhysics.tryQueueSpin(state)) {
             player.serverLevel().playSound(null, player.blockPosition(),
-                    SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.7f, 1.3f);
+                    ModSounds.MORNINGSTAR_SWING.get(), SoundSource.PLAYERS, 0.9f, 1.0f);
             relaySwing(player, true);
             return;
         }
@@ -41,9 +43,11 @@ public final class Morningstar {
 
         MorningstarPhysics.applySwing(state, player, spin);
         player.serverLevel().playSound(null, player.blockPosition(),
-                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9f, 0.7f);
-        player.serverLevel().playSound(null, player.blockPosition(),
-                SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.8f, 1.1f);
+                ModSounds.MORNINGSTAR_SWOOSH.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        if (spin) {
+            player.serverLevel().playSound(null, player.blockPosition(),
+                    ModSounds.MORNINGSTAR_SWING.get(), SoundSource.PLAYERS, 0.9f, 1.0f);
+        }
 
         relaySwing(player, spin);
     }
@@ -80,8 +84,17 @@ public final class Morningstar {
             Vec3 anchor = MorningstarPhysics.handAnchor(player);
             MorningstarPhysics.State state = states.computeIfAbsent(uuid,
                     k -> new MorningstarPhysics.State(anchor.add(0.0, -1.0, 0.0)));
+            boolean wasReeling = state.pendingThrow != null;
             MorningstarPhysics.step(state, anchor, player);
-            playChainSounds(player, state);
+            if (wasReeling && state.pendingThrow == null && state.swingTicks > 0) {
+                player.serverLevel().playSound(null, player.blockPosition(),
+                        ModSounds.MORNINGSTAR_THROW.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+            }
+            if (state.spinning && state.swingTicks > 0 && state.spinElapsed % SPIN_LOOP_TICKS == 0) {
+                player.serverLevel().playSound(null, state.pos.x, state.pos.y, state.pos.z,
+                        ModSounds.MORNINGSTAR_SWING.get(), SoundSource.PLAYERS, 0.7f, 1.0f);
+            }
+            playChainSounds(player, anchor, state);
 
             if (state.swingTicks > 0) {
                 sweepHit(player, state);
@@ -90,20 +103,26 @@ public final class Morningstar {
         }
     }
 
-    private void playChainSounds(ServerPlayer player, MorningstarPhysics.State state) {
+    private void playChainSounds(ServerPlayer player, Vec3 anchor, MorningstarPhysics.State state) {
         ServerLevel level = player.serverLevel();
-        if (state.groundImpact > 0.4) {
+        if (state.blockImpact > 0.0) {
             level.playSound(null, state.pos.x, state.pos.y, state.pos.z,
-                    SoundEvents.CHAIN_FALL, SoundSource.PLAYERS,
-                    (float) Math.min(1.0, 0.4 + state.groundImpact * 0.3), 0.7f);
+                    ModSounds.MORNINGSTAR_HIT.get(), SoundSource.PLAYERS,
+                    (float) Math.min(1.0, 0.5 + state.blockImpact * 0.3), 1.0f);
             return;
         }
         double moved = state.pos.distanceTo(state.prevPos);
         boolean active = state.onGround || state.swingTicks > 0 || state.pendingThrow != null;
         if (moved > 0.2 && active && player.tickCount % 3 == 0) {
             level.playSound(null, state.pos.x, state.pos.y, state.pos.z,
-                    SoundEvents.CHAIN_STEP, SoundSource.PLAYERS,
+                    ModSounds.MORNINGSTAR_HEADRATTLE.get(), SoundSource.PLAYERS,
                     (float) Math.min(0.6, 0.12 + moved * 0.18),
+                    0.9f + level.random.nextFloat() * 0.3f);
+        } else if (moved > CHAIN_RATTLE_SPEED && player.tickCount % 7 == 0) {
+            Vec3 chain = anchor.add(state.pos).scale(0.5);
+            level.playSound(null, chain.x, chain.y, chain.z,
+                    ModSounds.MORNINGSTAR_CHAINRATTLE.get(), SoundSource.PLAYERS,
+                    (float) Math.min(0.4, 0.08 + moved * 0.2),
                     0.9f + level.random.nextFloat() * 0.3f);
         }
     }
@@ -146,8 +165,8 @@ public final class Morningstar {
                         if (head) MorningstarCombat.applyHeadEffects(player, target);
                         MorningstarCombat.damageWeapon(player);
                         level.playSound(null, target.blockPosition(),
-                                head ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_KNOCKBACK,
-                                SoundSource.PLAYERS, 0.8f, 1.1f);
+                                ModSounds.MORNINGSTAR_HIT.get(), SoundSource.PLAYERS,
+                                head ? 1.0f : 0.7f, 1.0f);
                     }
                 }
             }
@@ -168,7 +187,7 @@ public final class Morningstar {
                 MorningstarCombat.applyHeadEffects(player, target);
                 MorningstarCombat.damageWeapon(player);
                 level.playSound(null, target.blockPosition(),
-                        SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0f, 0.8f);
+                        ModSounds.MORNINGSTAR_HIT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             }
         }
     }

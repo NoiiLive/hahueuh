@@ -26,6 +26,7 @@ public final class VisionOfLifeGlowRenderer {
     private static final int[] PASSIVE_COLOR = {40, 255, 40, 255};
     private static final int[] PLAYER_COLOR = {255, 255, 255, 255};
     private static final int[] WITCH_FACTOR_COLOR = {180, 60, 220, 255};
+    private static final int[] MANA_COLOR = {0, 229, 229, 255};
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
@@ -42,6 +43,7 @@ public final class VisionOfLifeGlowRenderer {
         OutlineEffectSupport.request();
         OutlineBufferSource outlineSource = mc.renderBuffers().outlineBufferSource();
 
+        drawCategory(ClientVisionOfLifeGlowState.mana(), MANA_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
         drawCategory(ClientVisionOfLifeGlowState.hostile(), HOSTILE_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
         drawCategory(ClientVisionOfLifeGlowState.passive(), PASSIVE_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
         drawCategory(ClientVisionOfLifeGlowState.player(), PLAYER_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);

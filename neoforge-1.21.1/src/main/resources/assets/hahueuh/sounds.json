@@ -163,5 +163,45 @@
     "sounds": [
       "hahueuh:door_crossing_exit"
     ]
+  },
+  "morningstar_chainrattle": {
+    "sounds": [
+      "hahueuh:morningstar_chainrattle"
+    ]
+  },
+  "morningstar_headrattle": {
+    "sounds": [
+      "hahueuh:morningstar_headrattle"
+    ]
+  },
+  "morningstar_hit": {
+    "sounds": [
+      "hahueuh:morningstar_hit"
+    ]
+  },
+  "morningstar_swing": {
+    "sounds": [
+      "hahueuh:morningstar_swing"
+    ]
+  },
+  "morningstar_swoosh": {
+    "sounds": [
+      "hahueuh:morningstar_swoosh"
+    ]
+  },
+  "morningstar_throw": {
+    "sounds": [
+      "hahueuh:morningstar_throw"
+    ]
+  },
+  "whip_grab": {
+    "sounds": [
+      "hahueuh:whip_grab"
+    ]
+  },
+  "whip_crack": {
+    "sounds": [
+      "hahueuh:whip_crack"
+    ]
   }
 }

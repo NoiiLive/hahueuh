@@ -125,9 +125,12 @@ public final class GuiltywhipPhysics {
     }
 
     public static Entity findGrabTarget(Player player) {
-        Vec3 eye = player.getEyePosition();
+        return findGrabTarget(player, player.getEyePosition(), handAnchor(player));
+    }
+
+    public static Entity findGrabTarget(Player player, Vec3 eye, Vec3 anchor) {
         Vec3 dir = player.getLookAngle().normalize();
-        Vec3 end = eye.add(dir.scale(GRAPPLE_LENGTH));
+        Vec3 end = eye.add(dir.scale(GRAPPLE_LENGTH + eye.distanceTo(anchor)));
         net.minecraft.world.phys.AABB search =
                 player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(GRAB_ASSIST);
         Entity direct = null;
@@ -158,6 +161,7 @@ public final class GuiltywhipPhysics {
         Entity chosen = direct != null ? direct : near;
         if (chosen == null) return null;
         Vec3 grab = grabPointOf(chosen);
+        if (grab.distanceTo(anchor) > GRAPPLE_LENGTH) return null;
         BlockHitResult los = player.level().clip(new ClipContext(eye, grab,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (los.getType() == HitResult.Type.BLOCK
@@ -175,11 +179,17 @@ public final class GuiltywhipPhysics {
     }
 
     public static Vec3 findGrapplePoint(Player player) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getLookAngle().normalize().scale(GRAPPLE_LENGTH));
+        return findGrapplePoint(player, player.getEyePosition(), handAnchor(player));
+    }
+
+    public static Vec3 findGrapplePoint(Player player, Vec3 eye, Vec3 anchor) {
+        Vec3 end = eye.add(player.getLookAngle().normalize()
+                .scale(GRAPPLE_LENGTH + eye.distanceTo(anchor)));
         BlockHitResult hit = player.level().clip(new ClipContext(eye, end,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
+        if (hit.getType() != HitResult.Type.BLOCK) return null;
+        Vec3 point = hit.getLocation();
+        return point.distanceTo(anchor) <= GRAPPLE_LENGTH ? point : null;
     }
 
     public static void grapple(State s, Player player, Vec3 anchor, Entity target, Vec3 blockPoint) {

@@ -310,6 +310,16 @@ public final class Spells {
         var target = caster.serverLevel().getEntity(targetId);
         if (target == null || !target.isAlive()) return;
 
+        // An Ol Shamak seal holds its victim's stats frozen and only the seal itself can lift them.
+        // Banishing a sealed entity and returning it left those effects applied with nothing left to
+        // undo them, so a sealed target is barred from Al Shamak entirely rather than half-handled.
+        if (HahUeuh.OL_SHAMAK.isSealed(target)) {
+            caster.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                            "hahueuh.message.al_shamak_sealed")
+                    .withStyle(net.minecraft.ChatFormatting.DARK_PURPLE), true);
+            return;
+        }
+
         ServerLevel level = caster.serverLevel();
         int seconds = ConfigMagicYin.AL_SHAMAK_BANISH_SECONDS.getAsInt();
 
@@ -321,6 +331,7 @@ public final class Spells {
             double r2 = radius * radius;
             for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, box,
                     e -> e != caster && e != target && e.isAlive() && !e.isSpectator()
+                            && !HahUeuh.OL_SHAMAK.isSealed(e)
                             && e.distanceToSqr(target) <= r2)) {
                 group.add(nearby);
             }

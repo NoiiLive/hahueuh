@@ -22,6 +22,13 @@ public final class ConfigMain {
                      "Default: false.")
             .define("singleAuthorityHolder", false);
 
+    public static final ForgeConfigSpec.BooleanValue SINGLE_NAMED_SPIRIT_HOLDER = BUILDER
+            .comment("If true, each named spirit (Puck, Beatrice) may only be contracted to one player at a",
+                     "time — granting one to a player automatically revokes it from whoever currently holds",
+                     "it, the same way singleAuthorityHolder works for Witch Factors. If false, every player",
+                     "may have their own Puck or Beatrice. Default: false.")
+            .define("singleNamedSpiritHolder", false);
+
     public static final ForgeConfigSpec.BooleanValue COMPATIBILITY_ENABLED = BUILDER
             .comment("If true, Sloth and Greed users must earn 'compatibility' with their authority before",
                      "using it without drawbacks (blindness, hunger, nausea, and steady damage) — see",
@@ -104,13 +111,16 @@ public final class ConfigMain {
                      "regardless of who else already holds one. Default: 3. Range: 0 to 100.")
             .defineInRange("mobWitchFactorNaturalSpawnChance", 1.0, 0.0, 100.0);
 
-    public static final ForgeConfigSpec.IntValue MOB_WITCH_FACTOR_NATURAL_SPAWN_MIN_Y = BUILDER
-            .comment("An eligible mob only rolls to naturally spawn with a Witch Factor (see",
-                     "mobWitchFactorNaturalSpawnChance) if it spawns at or above this Y level. Exists so a",
+    public static final ForgeConfigSpec.BooleanValue MOB_WITCH_FACTOR_NATURAL_SPAWN_SKY_ONLY = BUILDER
+            .comment("If true, an eligible mob only rolls to naturally spawn with a Witch Factor (see",
+                     "mobWitchFactorNaturalSpawnChance) when its spawn position can see the sky, and a",
+                     "wandering Witch Factor entity likewise only picks hosts that can. Exists so a",
                      "server's only copy of a sin's Witch Factor, under singleAuthorityHolder, can't end up",
-                     "buried deep in a cave where nobody will ever realistically find it. Default: 63 (sea",
-                     "level). Range: -64 to 320.")
-            .defineInRange("mobWitchFactorNaturalSpawnMinY", 63, -64, 320);
+                     "buried in a cave or farmed out of an enclosed mob grinder where nobody will ever",
+                     "realistically find it. Roofed dimensions such as the Nether are exempt and always",
+                     "allowed, since they can never see sky and would otherwise be excluded outright.",
+                     "Default: true.")
+            .define("mobWitchFactorNaturalSpawnSkyOnly", true);
 
     public static final ForgeConfigSpec.IntValue MOB_SIN_RETALIATION_SECONDS = BUILDER
             .comment("How long (in seconds) a normally-passive mob holding a sin (villager, animal, etc.)",

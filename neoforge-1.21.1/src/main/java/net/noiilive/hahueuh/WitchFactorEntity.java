@@ -138,7 +138,11 @@ public final class WitchFactorEntity extends PathfinderMob {
 
         LivingEntity best = null;
         int bestScore = Integer.MIN_VALUE;
+        double bestDistSqr = Double.MAX_VALUE;
         for (ServerPlayer candidate : serverLevel.getServer().getPlayerList().getPlayers()) {
+            // The player list is server-wide. A candidate in another dimension cannot be pathed to, so
+            // letting one win the slot leaves the witch factor idling while a local player is ignored.
+            if (candidate.level() != serverLevel) continue;
             UUID candidateUuid = candidate.getUUID();
             boolean eligible = switch (assignedAuthority) {
                 case SLOTH -> am.canUseSloth(candidateUuid) && !am.hasWitchFactorSloth(candidateUuid);
@@ -151,16 +155,18 @@ public final class WitchFactorEntity extends PathfinderMob {
             if (!eligible) continue;
 
             int score = scoreOf(candidate.getUUID());
-            if (best == null || score > bestScore) {
+            double distSqr = candidate.distanceToSqr(this);
+            if (isBetterTarget(score, distSqr, best, bestScore, bestDistSqr)) {
                 best = candidate;
                 bestScore = score;
+                bestDistSqr = distSqr;
             }
         }
 
         if (ConfigMain.MOB_WITCH_FACTORS_ENABLED.get()) {
             for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(MOB_SCAN_RADIUS),
                     e -> e.isAlive() && MobWitchFactor.isEligibleMobType(e)
-                            && e.getY() >= ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_MIN_Y.get()
+                            && MobWitchFactor.skyGateAllows(serverLevel, e.blockPosition())
                             && e.getData(ModAttachments.MOB_WITCH_FACTOR.get()) == WitchFactorAuthority.NONE)) {
                 switch (assignedAuthority) {
                     case SLOTH -> HahUeuh.SLOTH_COMPAT.ensureStartingScore(mob.getUUID());
@@ -168,13 +174,27 @@ public final class WitchFactorEntity extends PathfinderMob {
                     case NONE -> {}
                 }
                 int score = scoreOf(mob.getUUID());
-                if (best == null || score > bestScore) {
+                double distSqr = mob.distanceToSqr(this);
+                if (isBetterTarget(score, distSqr, best, bestScore, bestDistSqr)) {
                     best = mob;
                     bestScore = score;
+                    bestDistSqr = distSqr;
                 }
             }
         }
         return best;
+    }
+
+    /**
+     * Equal compatibility is the normal case once several players are maxed out, so ties break on
+     * distance. Comparing score alone let the player list's join order decide every tie, which meant
+     * one player was hunted forever and every other maxed player was silently never sought.
+     */
+    private static boolean isBetterTarget(int score, double distSqr, LivingEntity best,
+                                          int bestScore, double bestDistSqr) {
+        if (best == null) return true;
+        if (score != bestScore) return score > bestScore;
+        return distSqr < bestDistSqr;
     }
 
     private final class SeekCompatiblePlayerGoal extends Goal {
@@ -218,7 +238,18 @@ public final class WitchFactorEntity extends PathfinderMob {
                 WitchFactorEntity.this.targetUuid = target == null ? null : target.getUUID();
             }
             if (target != null) {
-                getNavigation().moveTo(target, ConfigMain.WITCH_FACTOR_SPEED.get());
+                double speed = ConfigMain.WITCH_FACTOR_SPEED.get();
+                // A full path is only found within pathfinding range; past that createPath returns null
+                // and the witch factor simply stands still, which reads as "it never came for me".
+                // Fall back to closing the gap by hand until a real path becomes possible.
+                if (!getNavigation().moveTo(target, speed)) {
+                    net.minecraft.world.phys.Vec3 step = position().add(
+                            target.position().subtract(position()).normalize().scale(8.0));
+                    if (!getNavigation().moveTo(step.x, step.y, step.z, speed)) {
+                        getMoveControl().setWantedPosition(step.x, step.y, step.z, speed);
+                    }
+                    getLookControl().setLookAt(target, 30.0F, 30.0F);
+                }
                 if (!(target instanceof Player)
                         && WitchFactorEntity.this.getBoundingBox().intersects(target.getBoundingBox())) {
                     WitchFactorEntity.this.absorbMob(target);

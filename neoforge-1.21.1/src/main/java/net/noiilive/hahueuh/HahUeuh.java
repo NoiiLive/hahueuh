@@ -148,9 +148,11 @@ public class HahUeuh {
         ITEMS.register(modEventBus);
         ModEntities.ENTITY_TYPES.register(modEventBus);
         ModSounds.SOUND_EVENTS.register(modEventBus);
+        ModParticles.PARTICLE_TYPES.register(modEventBus);
         ModEffects.MOB_EFFECTS.register(modEventBus);
         ModDataComponents.DATA_COMPONENT_TYPES.register(modEventBus);
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
+        ModArmorMaterials.ARMOR_MATERIALS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModMenus.MENUS.register(modEventBus);
@@ -200,6 +202,10 @@ public class HahUeuh {
         NeoForge.EVENT_BUS.register(POCKET_DIMENSION);
         NeoForge.EVENT_BUS.register(CRYSTALLIZE);
         NeoForge.EVENT_BUS.register(EL_MINYA_CHAIN);
+        NeoForge.EVENT_BUS.register(new MobMagicAI());
+        NeoForge.EVENT_BUS.register(new SpiritArts());
+        NeoForge.EVENT_BUS.register(new SpiritAnchorInteraction());
+        NeoForge.EVENT_BUS.register(new SpiritAnchorLoss());
 
         NeoForge.EVENT_BUS.addListener(RezeroCommand::register);
 
@@ -208,8 +214,11 @@ public class HahUeuh {
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(ModGameRules::register));
 
-        modEventBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
-                event.put(ModEntities.WITCH_FACTOR.get(), WitchFactorEntity.createAttributes().build()));
+        modEventBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) -> {
+            event.put(ModEntities.WITCH_FACTOR.get(), WitchFactorEntity.createAttributes().build());
+            event.put(ModEntities.BEATRICE.get(), BeatriceEntity.createAttributes().build());
+            event.put(ModEntities.PUCK.get(), PuckEntity.createAttributes().build());
+        });
 
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> {
             modEventBus.post(new RegisterAuthoritiesEvent());
@@ -642,7 +651,7 @@ public class HahUeuh {
         registrar.playToClient(
                 VisionOfLifeGlowPayload.TYPE,
                 VisionOfLifeGlowPayload.STREAM_CODEC,
-                (payload, context) -> ClientVisionOfLifeGlowState.set(payload.hostileIds(), payload.passiveIds(), payload.playerIds(), payload.witchFactorIds()));
+                (payload, context) -> ClientVisionOfLifeGlowState.set(payload.hostileIds(), payload.passiveIds(), payload.playerIds(), payload.witchFactorIds(), payload.manaIds()));
 
         registrar.playToClient(
                 FootprintSyncPayload.TYPE,
@@ -771,6 +780,77 @@ public class HahUeuh {
                 (payload, context) -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
                         BOOK_OF_WISDOM_COPY.bind(sp, payload.abilityOrdinal());
+                    }
+                });
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.SpiritBindMenuPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritBindMenuPayload.STREAM_CODEC,
+                (payload, context) -> net.noiilive.hahueuh.client.gui.SpiritBindMenuClient.open(payload));
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.SpiritRenameListPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritRenameListPayload.STREAM_CODEC,
+                (payload, context) ->
+                        net.noiilive.hahueuh.client.gui.SpiritRenameScreen.open(payload.entries()));
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.SpiritOfferPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritOfferPayload.STREAM_CODEC,
+                (payload, context) ->
+                        net.noiilive.hahueuh.client.gui.SpiritOfferScreen.open(payload.spiritName(), payload.school(), payload.rank()));
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritCommuneOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritCommuneOpenPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritCommuneFlow.attempt(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritOfferReplyPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritOfferReplyPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritCommuneFlow.resolve(sp, payload.accept());
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritRenameOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritRenameOpenPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritRenameFlow.open(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritRenameApplyPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritRenameApplyPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritRenaming.apply(sp, payload.index(), payload.name());
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritBindOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritBindOpenPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritBinding.openMenu(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritBindChoicePayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritBindChoicePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritBinding.completeFromMenu(sp, payload.index());
                     }
                 });
     }

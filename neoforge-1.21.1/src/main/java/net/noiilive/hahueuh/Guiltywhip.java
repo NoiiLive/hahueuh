@@ -28,6 +28,7 @@ public final class Guiltywhip {
     private static final double GRAPPLE_SELF_LIFT = 0.28;
     private static final double GRAPPLE_TARGET_LIFT = 0.2;
     private static final double GRAPPLE_VALIDATE_FUDGE = 3.0;
+    private static final double GRAPPLE_VALIDATE_TICKS = 6.0;
     private static final String GRAPPLE_FALL_TAG = "hahueuh_grapple_fall";
     private static final int GRAPPLE_FALL_SETTLE = 3;
     private static final int GRAB_GUARD_TICKS = 15;
@@ -45,9 +46,8 @@ public final class Guiltywhip {
 
         GuiltywhipPhysics.crack(state, player, sweep, GuiltywhipPhysics.handAnchor(player));
         player.serverLevel().playSound(null, player.blockPosition(),
-                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 1.6f);
-        player.serverLevel().playSound(null, player.blockPosition(),
-                SoundEvents.LEASH_KNOT_BREAK, SoundSource.PLAYERS, 0.9f, 1.5f);
+                sweep ? ModSounds.WHIP_CRACK.get() : ModSounds.WHIP_GRAB.get(),
+                SoundSource.PLAYERS, 1.0f, 1.0f);
 
         for (ServerPlayer other : player.serverLevel().players()) {
             if (other != player) {
@@ -61,19 +61,23 @@ public final class Guiltywhip {
         GuiltywhipPhysics.State state = states.get(player.getUUID());
         if (state == null || !GuiltywhipPhysics.canGrapple(state)) return;
 
+        // The client suppresses the vanilla swing so its use never fires, so drive the arm from here.
+        // Server-side with updateSelf broadcasts to trackers AND back to the caster in one call, and a
+        // miss still swings -- the whip went out either way.
+        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+
         net.minecraft.world.entity.Entity target = null;
         if (targetId >= 0) {
             net.minecraft.world.entity.Entity candidate = player.serverLevel().getEntity(targetId);
             if (candidate != null && candidate != player && GuiltywhipPhysics.grabbable(candidate)
-                    && candidate.distanceTo(player)
-                            <= GuiltywhipPhysics.GRAPPLE_LENGTH + GRAPPLE_VALIDATE_FUDGE) {
+                    && candidate.distanceTo(player) <= validateRange(player)) {
                 target = candidate;
             }
         }
         Vec3 point = null;
         if (target == null) {
-            if (blockPoint != null && blockPoint.distanceTo(player.getEyePosition())
-                    <= GuiltywhipPhysics.GRAPPLE_LENGTH + GRAPPLE_VALIDATE_FUDGE) {
+            if (blockPoint != null
+                    && blockPoint.distanceTo(player.getEyePosition()) <= validateRange(player)) {
                 point = blockPoint;
             } else {
                 target = GuiltywhipPhysics.findGrabTarget(player);
@@ -92,14 +96,8 @@ public final class Guiltywhip {
         }
 
         player.serverLevel().playSound(null, player.blockPosition(),
-                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5f, 1.9f);
-        if (pull != null) {
-            player.serverLevel().playSound(null, player.blockPosition(),
-                    SoundEvents.LEASH_KNOT_PLACE, SoundSource.PLAYERS, 0.9f, 1.2f);
-        } else {
-            player.serverLevel().playSound(null, player.blockPosition(),
-                    SoundEvents.LEASH_KNOT_BREAK, SoundSource.PLAYERS, 0.5f, 1.7f);
-        }
+                pull != null ? ModSounds.WHIP_GRAB.get() : ModSounds.WHIP_CRACK.get(),
+                SoundSource.PLAYERS, 1.0f, 1.0f);
 
         net.noiilive.hahueuh.network.GuiltywhipGrappleSyncPayload sync =
                 new net.noiilive.hahueuh.network.GuiltywhipGrappleSyncPayload(
@@ -117,6 +115,11 @@ public final class Guiltywhip {
                 PacketDistributor.sendToPlayer(other, sync);
             }
         }
+    }
+
+    private static double validateRange(ServerPlayer player) {
+        return GuiltywhipPhysics.GRAPPLE_LENGTH + GRAPPLE_VALIDATE_FUDGE
+                + player.getDeltaMovement().length() * GRAPPLE_VALIDATE_TICKS;
     }
 
     private record Pull(int targetId, Vec3 point) {}
@@ -163,8 +166,6 @@ public final class Guiltywhip {
             pulled.connection.send(
                     new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(pulled));
         }
-        player.serverLevel().playSound(null, target.blockPosition(),
-                SoundEvents.LEASH_KNOT_BREAK, SoundSource.PLAYERS, 0.8f, 1.4f);
     }
 
     @SubscribeEvent

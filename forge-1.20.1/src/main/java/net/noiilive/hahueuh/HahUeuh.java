@@ -77,6 +77,7 @@ public class HahUeuh {
 
         ModEffects.MOB_EFFECTS.register(modEventBus);
         ModSounds.SOUND_EVENTS.register(modEventBus);
+        ModParticles.PARTICLE_TYPES.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlocks.BLOCK_ENTITIES.register(modEventBus);
         ModEntities.ENTITY_TYPES.register(modEventBus);
@@ -87,8 +88,11 @@ public class HahUeuh {
 
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(net.noiilive.hahueuh.capability.ModCapabilities::register);
-        modEventBus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e) ->
-                e.put(ModEntities.WITCH_FACTOR.get(), WitchFactorEntity.createAttributes().build()));
+        modEventBus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e) -> {
+            e.put(ModEntities.WITCH_FACTOR.get(), WitchFactorEntity.createAttributes().build());
+            e.put(ModEntities.BEATRICE.get(), BeatriceEntity.createAttributes().build());
+            e.put(ModEntities.PUCK.get(), PuckEntity.createAttributes().build());
+        });
 
         MinecraftForge.EVENT_BUS.register(SNAPSHOT_MANAGER);
         MinecraftForge.EVENT_BUS.register(MANA_CHARGING);
@@ -138,6 +142,10 @@ public class HahUeuh {
         MinecraftForge.EVENT_BUS.register(INSANITY);
         MinecraftForge.EVENT_BUS.register(MORNINGSTAR);
         MinecraftForge.EVENT_BUS.register(GUILTYWHIP);
+        MinecraftForge.EVENT_BUS.register(new MobMagicAI());
+        MinecraftForge.EVENT_BUS.register(new SpiritArts());
+        MinecraftForge.EVENT_BUS.register(new SpiritAnchorInteraction());
+        MinecraftForge.EVENT_BUS.register(new SpiritAnchorLoss());
         MinecraftForge.EVENT_BUS.addListener(RezeroCommand::register);
         modEventBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Reloading e) -> ConfigSync.broadcast());
 

@@ -45,9 +45,24 @@ public class HahUeuhClient {
     }
 
     @SubscribeEvent
+    static void onRegisterParticleProviders(
+            net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        // Every elemental spirit particle is a plain textured mote; the tier and element differ only
+        // by sprite, so one provider covers all of them.
+        for (SpiritRank rank : SpiritRank.values()) {
+            for (MagicSchool school : MagicSchool.values()) {
+                event.registerSpriteSet(ModParticles.get(rank, school),
+                        net.noiilive.hahueuh.client.SpiritParticle.Provider::new);
+            }
+        }
+    }
+
+    @SubscribeEvent
     static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.FROZEN_OBJECT_PROJECTILE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.WITCH_FACTOR.get(), net.noiilive.hahueuh.client.WitchFactorRenderer::new);
+        event.registerEntityRenderer(ModEntities.BEATRICE.get(), net.noiilive.hahueuh.client.BeatriceRenderer::new);
+        event.registerEntityRenderer(ModEntities.PUCK.get(), net.noiilive.hahueuh.client.PuckRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACK_HOLE.get(), net.noiilive.hahueuh.client.BlackHoleRenderer::new);
         event.registerEntityRenderer(ModEntities.YIN_SEAL.get(), net.noiilive.hahueuh.client.YinSealRenderer::new);
         event.registerEntityRenderer(ModEntities.MINYA_SPIKE.get(), net.noiilive.hahueuh.client.MinyaSpikeRenderer::new);
@@ -57,6 +72,10 @@ public class HahUeuhClient {
 
     @SubscribeEvent
     static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(net.noiilive.hahueuh.client.model.BeatriceModel.LAYER,
+                net.noiilive.hahueuh.client.model.BeatriceModel::createBodyLayer);
+        event.registerLayerDefinition(net.noiilive.hahueuh.client.model.PuckModel.LAYER,
+                net.noiilive.hahueuh.client.model.PuckModel::createBodyLayer);
         event.registerLayerDefinition(net.noiilive.hahueuh.client.model.BlackHoleModel.LAYER,
                 net.noiilive.hahueuh.client.model.BlackHoleModel::createBodyLayer);
         event.registerLayerDefinition(net.noiilive.hahueuh.client.model.YinSealModel.LAYER,

@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.Rarity;
@@ -29,6 +30,17 @@ public final class ModItems {
     public static final DeferredItem<BookOfWisdomCopyItem> BOOK_OF_WISDOM_COPY = ITEMS.registerItem(
             "book_of_wisdom", BookOfWisdomCopyItem::new,
             new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+    /** The only thing a spirit may be anchored to. */
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> GLINTSTONE_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("glintstone_ore", ModBlocks.GLINTSTONE_ORE);
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> DEEPSLATE_GLINTSTONE_ORE_ITEM =
+            ITEMS.registerSimpleBlockItem("deepslate_glintstone_ore", ModBlocks.DEEPSLATE_GLINTSTONE_ORE);
+
+    public static final DeferredItem<Item> GLINTSTONE = ITEMS.registerItem(
+            "glintstone", Item::new,
+            new Item.Properties().rarity(Rarity.UNCOMMON));
 
     public static final DeferredItem<SagesBoxItem> SAGES_BOX = ITEMS.registerItem(
             "sages_box", SagesBoxItem::new,
@@ -95,6 +107,21 @@ public final class ModItems {
                         EquipmentSlotGroup.MAINHAND)
                 .build();
     }
+
+    public static final DeferredItem<SubaruTracksuitItem> SUBARU_JACKET = ITEMS.registerItem(
+            "subaru_jacket",
+            props -> new SubaruTracksuitItem(ModArmorMaterials.subaru(), ArmorItem.Type.CHESTPLATE, props),
+            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).durability(592).fireResistant());
+
+    public static final DeferredItem<SubaruTracksuitItem> SUBARU_PANTS = ITEMS.registerItem(
+            "subaru_pants",
+            props -> new SubaruTracksuitItem(ModArmorMaterials.subaru(), ArmorItem.Type.LEGGINGS, props),
+            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).durability(555).fireResistant());
+
+    public static final DeferredItem<SubaruTracksuitItem> SUBARU_SHOES = ITEMS.registerItem(
+            "subaru_shoes",
+            props -> new SubaruTracksuitItem(ModArmorMaterials.subaru(), ArmorItem.Type.BOOTS, props),
+            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).durability(481).fireResistant());
 
     private static ItemAttributeModifiers swordAttributes(double totalDamage, double totalSpeed) {
         return ItemAttributeModifiers.builder()

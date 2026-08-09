@@ -95,7 +95,9 @@ public final class PlayerStats {
         ensureRolled(player);
         PlayerStatBlock block = of(player);
         StatEntry entry = block.get(stat);
-        int value = Math.max(1, proficiency);
+        // Clamped to the configured roll maximum: a setter that can exceed the cap makes the cap a
+        // suggestion, and the value feeds stat bonuses that assume it.
+        int value = Math.max(1, Math.min(proficiency, ConfigPlayer.STAT_PROFICIENCY_MAX.get()));
         store(player, block.with(stat, new StatEntry(value, entry.capacity(), entry.level(), entry.progress())));
         StatEffects.refresh(player);
         return value;
@@ -105,7 +107,7 @@ public final class PlayerStats {
         ensureRolled(player);
         PlayerStatBlock block = of(player);
         StatEntry entry = block.get(stat);
-        int value = Math.max(1, capacity);
+        int value = Math.max(1, Math.min(capacity, ConfigPlayer.STAT_CAPACITY_MAX.get()));
         int cap = value * ConfigPlayer.STAT_CAP_PER_CAPACITY.get();
         int level = Math.min(entry.level(), cap);
         int progress = level >= cap ? Math.min(entry.progress(), ConfigPlayer.STAT_PROGRESS_PER_LEVEL.get())

@@ -52,6 +52,10 @@ public final class VisionOfLifeInfoRenderer {
         MultiBufferSource buffer = event.getMultiBufferSource();
         int light = event.getPackedLight();
 
+        Component mana = buildManaLine(entity.getId());
+        if (mana != null) {
+            drawLine(font, mana, -LINE_HEIGHT * 2.0f, buffer, matrix4f, bgColor, light);
+        }
         drawLine(font, info, -LINE_HEIGHT, buffer, matrix4f, bgColor, light);
         drawLine(font, username, 0.0f, buffer, matrix4f, bgColor, light);
 
@@ -68,6 +72,15 @@ public final class VisionOfLifeInfoRenderer {
                 .append(Component.literal(String.valueOf(armor)).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
                 .append(Component.literal("  HP: ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(String.format("%.0f/%.0f", health, maxHealth)).withStyle(healthColor, ChatFormatting.BOLD));
+    }
+
+    private static Component buildManaLine(int entityId) {
+        net.noiilive.hahueuh.network.ClientVisionOfLifeManaState.Reading reading =
+                net.noiilive.hahueuh.network.ClientVisionOfLifeManaState.of(entityId);
+        if (reading == null) return null;
+        return Component.literal("Mana: ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(reading.current() + "/" + reading.max())
+                        .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
     }
 
     private static ChatFormatting healthColor(float health, float maxHealth) {

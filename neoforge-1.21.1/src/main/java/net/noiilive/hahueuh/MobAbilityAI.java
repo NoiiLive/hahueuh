@@ -68,7 +68,7 @@ public final class MobAbilityAI {
     @SubscribeEvent
     public void onEntityTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-        WitchFactorAuthority sin = mob.getData(ModAttachments.MOB_WITCH_FACTOR.get());
+        WitchFactorAuthority sin = MobWitchFactor.authorityOf(mob);
         boolean fingerMob = sin == WitchFactorAuthority.NONE
                 && mob.getData(ModAttachments.MOB_FINGER_HANDS.get()) > 0;
         if (sin == WitchFactorAuthority.NONE && !fingerMob) return;
@@ -127,7 +127,7 @@ public final class MobAbilityAI {
     }
 
     private static boolean isSinOrFingerMob(Mob mob) {
-        return mob.getData(ModAttachments.MOB_WITCH_FACTOR.get()) != WitchFactorAuthority.NONE
+        return MobWitchFactor.authorityOf(mob) != WitchFactorAuthority.NONE
                 || mob.getData(ModAttachments.MOB_FINGER_HANDS.get()) > 0;
     }
 
@@ -243,7 +243,7 @@ public final class MobAbilityAI {
         PlayerAuthorityManager am = HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager();
         SlothVariant variant;
         int count;
-        if (mob.getData(ModAttachments.MOB_WITCH_FACTOR.get()) == WitchFactorAuthority.SLOTH) {
+        if (MobWitchFactor.authorityOf(mob) == WitchFactorAuthority.SLOTH) {
             variant = SlothVariant.byId(mob.getData(ModAttachments.MOB_WITCH_FACTOR_VARIANT.get()));
             count = variant == SlothVariant.UNSEEN_HANDS ? SlothVariant.unseenHandCount(mob.getUUID()) : 0;
         } else {

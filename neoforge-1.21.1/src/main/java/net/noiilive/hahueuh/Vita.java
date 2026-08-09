@@ -53,6 +53,10 @@ public final class Vita {
         return hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof LivingEntity le ? le : null;
     }
 
+    public void applyTo(LivingEntity target, int durationTicks) {
+        apply(target, durationTicks);
+    }
+
     private void apply(LivingEntity target, int durationTicks) {
         target.addEffect(new MobEffectInstance(ModEffects.INCREASED_GRAVITY,
                 durationTicks, 0, false, true, true));

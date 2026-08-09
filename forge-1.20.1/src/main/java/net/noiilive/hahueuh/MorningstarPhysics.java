@@ -66,6 +66,7 @@ public final class MorningstarPhysics {
         public Vec3 pendingThrow;
         public int reelTicks;
         public double groundImpact;
+        public double blockImpact;
         public boolean onGround;
         public int cooldown;
         public int queuedSpins;
@@ -100,6 +101,7 @@ public final class MorningstarPhysics {
     public static void step(State s, Vec3 anchor, Player owner) {
         Level level = owner.level();
         s.groundImpact = 0.0;
+        s.blockImpact = 0.0;
         s.onGround = false;
         if (s.cooldown > 0) s.cooldown--;
         if (s.pendingThrow != null) {
@@ -230,6 +232,7 @@ public final class MorningstarPhysics {
 
     private static void cancelSwingOnBlock(State s, Vec3 anchor, Vec3 at, double impact) {
         if (s.swingTicks <= 0 || impact < BLOCK_STOP_IMPACT) return;
+        s.blockImpact = impact;
         s.swingTicks = 0;
         s.spinning = false;
         s.spinAngle = 0.0;

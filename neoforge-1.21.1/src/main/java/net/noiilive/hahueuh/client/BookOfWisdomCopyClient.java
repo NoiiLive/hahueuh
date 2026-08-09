@@ -25,6 +25,8 @@ public final class BookOfWisdomCopyClient {
 
     @SubscribeEvent
     public static void onRegisterScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.SPIRIT_BIND.get(),
+                net.noiilive.hahueuh.client.gui.SpiritBindContainerScreen::new);
         event.register(ModMenus.BOOK_OF_WISDOM_BIND.get(), BookOfWisdomBindScreen::new);
     }
 

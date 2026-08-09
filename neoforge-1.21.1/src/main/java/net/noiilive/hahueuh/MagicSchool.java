@@ -39,7 +39,35 @@ public enum MagicSchool {
     }
 
     public boolean acquiredBy(IAttachmentHolder holder) {
+        if ((holder.getData(ModAttachments.PLAYER_MAGIC_SCHOOLS.get()) & bit()) != 0) return true;
+        return grantedBySpirit(holder);
+    }
+
+    /**
+     * A contracted spirit lends its element to its contractor for as long as the contract lasts. This
+     * is deliberately NOT written into the magic-school mask: access has to evaporate the moment the
+     * last spirit of that school is lost, and a granted bit would linger. Every school gate in the
+     * mod runs through {@code acquiredBy}, so the skills tab, spell casting and the client HUD all
+     * pick this up at once.
+     */
+    /**
+     * Whether the player has this school in their OWN gate. The book keeps spirit-granted schools in
+     * the Spiritual Arts tab rather than Magic, so the two questions have to be asked separately --
+     * {@link #acquiredBy} is still the right check for whether a spell may be cast at all.
+     */
+    public boolean acquiredNatively(IAttachmentHolder holder) {
         return (holder.getData(ModAttachments.PLAYER_MAGIC_SCHOOLS.get()) & bit()) != 0;
+    }
+
+    public boolean grantedBySpirit(IAttachmentHolder holder) {
+        // Off the roster, so a spirit granted after the count array was retired still unlocks its school.
+        if (holder instanceof net.minecraft.world.entity.player.Player player
+                && SpiritRoster.hasSchool(SpiritData.roster(player), this)) return true;
+        int named = holder.getData(ModAttachments.PLAYER_NAMED_SPIRITS.get());
+        for (NamedSpirit spirit : NamedSpirit.values()) {
+            if (spirit.commands(this) && SpiritContracts.hasNamed(named, spirit)) return true;
+        }
+        return false;
     }
 
     public void grant(ServerPlayer player, boolean acquired) {

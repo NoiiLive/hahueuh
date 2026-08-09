@@ -78,7 +78,8 @@ public final class GreedCompatibility {
     }
 
     public void setScore(UUID uuid, int value) {
-        score.put(uuid, Math.max(0, value));
+        // Compatibility is read as a percentage everywhere, so it must not exceed 100.
+        score.put(uuid, Math.max(0, Math.min(value, 100)));
         save();
     }
 

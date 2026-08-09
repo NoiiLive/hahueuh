@@ -141,7 +141,7 @@ public final class VisionOfLife {
             }
         }
         lastSentGlow.remove(uuid);
-        ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of()));
+        ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of(), List.of()));
         HahUeuh.FOOTPRINT_TRACKER.clearFor(player);
         player.level().playSound(null, player.blockPosition(), ModSounds.MEMORIES_TOGGLE_OFF.get(),
                 net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -176,7 +176,7 @@ public final class VisionOfLife {
                 activatedViaBookOfWisdom.remove(uuid);
                 lastSentGlow.remove(uuid);
                 ModNetworking.sendToPlayer(player, new VisionOfLifeStatePacket(false));
-                ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of()));
+                ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of(), List.of()));
                 HahUeuh.FOOTPRINT_TRACKER.clearFor(player);
             }
         }
@@ -217,9 +217,12 @@ public final class VisionOfLife {
         List<Integer> passive = new ArrayList<>();
         List<Integer> players = new ArrayList<>();
         List<Integer> witchFactor = new ArrayList<>();
+        List<Integer> mana = new ArrayList<>();
         for (LivingEntity e : nearby) {
             if (holdsWitchFactor(e)) {
                 witchFactor.add(e.getId());
+            } else if (isManaBearer(e)) {
+                mana.add(e.getId());
             } else if (e instanceof Player) {
                 players.add(e.getId());
             } else if (e instanceof Enemy) {
@@ -229,10 +232,42 @@ public final class VisionOfLife {
             }
         }
 
-        VisionOfLifeGlowPacket payload = new VisionOfLifeGlowPacket(hostile, passive, players, witchFactor);
+        VisionOfLifeGlowPacket payload = new VisionOfLifeGlowPacket(hostile, passive, players, witchFactor, mana);
+        sendManaReadings(player, nearby);
         if (payload.equals(lastSentGlow.get(player.getUUID()))) return;
         lastSentGlow.put(player.getUUID(), payload);
         ModNetworking.sendToPlayer(player, payload);
+    }
+
+    /** Vision of Life also reads mana, so magic-using mobs can be spotted at a glance. */
+    private void sendManaReadings(ServerPlayer viewer, List<LivingEntity> nearby) {
+        List<Integer> ids = new ArrayList<>();
+        List<Integer> current = new ArrayList<>();
+        List<Integer> max = new ArrayList<>();
+        for (LivingEntity e : nearby) {
+            if (e instanceof Player p) {
+                ids.add(p.getId());
+                current.add(net.noiilive.hahueuh.capability.PlayerData.get(p).getManaCurrent());
+                max.add(BookOfLifeStats.maxMana(net.noiilive.hahueuh.capability.PlayerData.get(p)));
+            } else if (e instanceof net.minecraft.world.entity.Mob mob && MobMagic.isMagicUser(mob)) {
+                ids.add(mob.getId());
+                current.add(MobMagic.mana(mob));
+                max.add(MobMagic.capacity(mob));
+            }
+        }
+        ModNetworking.sendToPlayer(viewer,
+                new net.noiilive.hahueuh.network.VisionOfLifeManaPacket(ids, current, max));
+    }
+
+    /** Anything with a live gate reads as a mana bearer: magic-user mobs, and players whose gate is not destroyed. */
+    static boolean isManaBearer(LivingEntity e) {
+        if (e instanceof net.minecraft.world.entity.Mob mob && MobMagic.isMagicUser(mob)) return true;
+        if (!(e instanceof Player p)) return false;
+        net.noiilive.hahueuh.network.GateStatus status =
+                net.noiilive.hahueuh.capability.PlayerData.get(p).getGateStatus();
+        return status == net.noiilive.hahueuh.network.GateStatus.OPEN
+                || status == net.noiilive.hahueuh.network.GateStatus.DAMAGED
+                || status == net.noiilive.hahueuh.network.GateStatus.DEFECTIVE;
     }
 
     static boolean holdsWitchFactor(LivingEntity e) {
@@ -241,7 +276,7 @@ public final class VisionOfLife {
             PlayerAuthorityManager am = HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager();
             return am.hasWitchFactorSloth(p.getUUID()) || am.hasWitchFactorGreed(p.getUUID());
         }
-        return net.noiilive.hahueuh.capability.MobWitchFactorData.get(e).getAuthority() != WitchFactorAuthority.NONE;
+        return MobWitchFactor.authorityOf(e) != WitchFactorAuthority.NONE;
     }
 
     private void startCooldown(ServerPlayer player) {

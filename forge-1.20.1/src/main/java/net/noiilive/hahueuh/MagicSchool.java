@@ -40,7 +40,34 @@ public enum MagicSchool {
     }
 
     public boolean acquiredBy(PlayerData data) {
+        if ((data.getMagicSchools() & bit()) != 0) return true;
+        return grantedBySpirit(data);
+    }
+
+    /**
+     * A contracted spirit lends its element to its contractor for as long as the contract lasts. This
+     * is deliberately NOT written into the magic-school mask: access has to evaporate the moment the
+     * last spirit of that school is lost, and a granted bit would linger. Every school gate in the
+     * mod runs through {@code acquiredBy}, so the skills tab, spell casting and the client HUD all
+     * pick this up at once.
+     */
+    /**
+     * Whether the player has this school in their OWN gate. The book keeps spirit-granted schools in
+     * the Spiritual Arts tab rather than Magic, so the two questions have to be asked separately --
+     * {@link #acquiredBy} is still the right check for whether a spell may be cast at all.
+     */
+    public boolean acquiredNatively(PlayerData data) {
         return (data.getMagicSchools() & bit()) != 0;
+    }
+
+    public boolean grantedBySpirit(PlayerData data) {
+        // Off the roster, so a spirit granted after the count array was retired still unlocks its school.
+        if (SpiritRoster.hasSchool(SpiritData.rosterOf(data.getSpiritRoster()), this)) return true;
+        int named = data.getNamedSpirits();
+        for (NamedSpirit spirit : NamedSpirit.values()) {
+            if (spirit.commands(this) && SpiritContracts.hasNamed(named, spirit)) return true;
+        }
+        return false;
     }
 
     public void grant(ServerPlayer player, boolean acquired) {

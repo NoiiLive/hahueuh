@@ -8,6 +8,11 @@ public class MobWitchFactorData {
     private WitchFactorAuthority authority = WitchFactorAuthority.NONE;
     private String variant = "";
     private int fingerHands;
+    private int magicRolled;
+    private int magicSchools;
+    private int gateOutput;
+    private int gateEfficiency;
+    private int manaCurrent;
 
     public WitchFactorAuthority getAuthority() { return authority; }
     public void setAuthority(WitchFactorAuthority authority) { this.authority = authority; }
@@ -18,11 +23,27 @@ public class MobWitchFactorData {
     public int getFingerHands() { return fingerHands; }
     public void setFingerHands(int hands) { this.fingerHands = hands; }
 
+    public int getMagicRolled() { return magicRolled; }
+    public void setMagicRolled(int value) { this.magicRolled = value; }
+    public int getMagicSchools() { return magicSchools; }
+    public void setMagicSchools(int value) { this.magicSchools = value; }
+    public int getGateOutput() { return gateOutput; }
+    public void setGateOutput(int value) { this.gateOutput = value; }
+    public int getGateEfficiency() { return gateEfficiency; }
+    public void setGateEfficiency(int value) { this.gateEfficiency = value; }
+    public int getManaCurrent() { return manaCurrent; }
+    public void setManaCurrent(int value) { this.manaCurrent = value; }
+
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
         tag.putString("Authority", authority.id);
         tag.putString("Variant", variant);
         tag.putInt("FingerHands", fingerHands);
+        tag.putInt("MagicRolled", magicRolled);
+        tag.putInt("MagicSchools", magicSchools);
+        tag.putInt("GateOutput", gateOutput);
+        tag.putInt("GateEfficiency", gateEfficiency);
+        tag.putInt("ManaCurrent", manaCurrent);
         return tag;
     }
 
@@ -30,6 +51,11 @@ public class MobWitchFactorData {
         authority = WitchFactorAuthority.byId(tag.getString("Authority"));
         variant = tag.getString("Variant");
         fingerHands = tag.getInt("FingerHands");
+        magicRolled = tag.getInt("MagicRolled");
+        magicSchools = tag.getInt("MagicSchools");
+        gateOutput = tag.getInt("GateOutput");
+        gateEfficiency = tag.getInt("GateEfficiency");
+        manaCurrent = tag.getInt("ManaCurrent");
     }
 
     public static MobWitchFactorData get(Entity entity) {

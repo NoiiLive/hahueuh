@@ -115,7 +115,7 @@ public final class DragonSwordReid {
             return am.canUseDomain(id) || am.canUseSloth(id) || am.canUseGreed(id) || am.hasAnyWitchFactor(id);
         }
         if (entity instanceof LivingEntity mob) {
-            return mob.getData(ModAttachments.MOB_WITCH_FACTOR.get()) != WitchFactorAuthority.NONE;
+            return MobWitchFactor.authorityOf(mob) != WitchFactorAuthority.NONE;
         }
         return false;
     }

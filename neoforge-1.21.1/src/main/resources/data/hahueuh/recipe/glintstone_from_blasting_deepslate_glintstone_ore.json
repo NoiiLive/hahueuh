@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": { "item": "hahueuh:deepslate_glintstone_ore" },
+  "result": "hahueuh:glintstone",
+  "experience": 1.0,
+  "cookingtime": 100
+}

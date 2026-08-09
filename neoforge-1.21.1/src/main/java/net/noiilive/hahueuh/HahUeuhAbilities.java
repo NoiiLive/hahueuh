@@ -10,6 +10,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class HahUeuhAbilities {
     private HahUeuhAbilities() {}
 
+    public static final ResourceLocation SPIRITUAL_GENERAL = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spiritual_general");
+    public static final ResourceLocation SPIRIT_COMMUNE = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spirit_commune");
+    public static final ResourceLocation SPIRIT_RENAME = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spirit_rename");
+    public static final ResourceLocation ANCHOR_SPIRIT = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "anchor_spirit");
+
     public static final ResourceLocation DOMAIN_AUTHORITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "domain");
     public static final ResourceLocation RETURN_BY_DEATH_AUTHORITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "return_by_death");
     public static final ResourceLocation SLOTH_AUTHORITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "sloth");
@@ -82,6 +87,9 @@ public final class HahUeuhAbilities {
         event.register(Authority.builder(FINGER_AUTHORITY)
                 .translationKey("hahueuh.authority.finger")
                 .sortPriority(10)
+                .build());
+        event.register(Authority.builder(SPIRITUAL_GENERAL)
+                .translationKey("hahueuh.authority.spiritual_general")
                 .build());
         event.register(Authority.builder(MagicSchool.GENERAL_AUTHORITY)
                 .translationKey("hahueuh.authority.magic_general")

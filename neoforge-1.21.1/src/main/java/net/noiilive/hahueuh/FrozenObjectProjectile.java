@@ -69,11 +69,23 @@ public final class FrozenObjectProjectile extends ThrowableProjectile implements
     @Override
     protected boolean canHitEntity(Entity entity) {
         return super.canHitEntity(entity)
-                && entity instanceof LivingEntity
+                && isDamageable(entity)
                 && entity.isAlive()
                 && !entity.isSpectator()
                 && entity != this.getOwner()
-                && !hitEntities.contains(entity.getUUID());
+                && damageRoot(entity) != this.getOwner()
+                && !hitEntities.contains(damageRoot(entity).getUUID());
+    }
+
+    private static boolean isDamageable(Entity entity) {
+        return entity instanceof LivingEntity
+                || entity instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal
+                || entity instanceof net.neoforged.neoforge.entity.PartEntity<?>;
+    }
+
+    private static Entity damageRoot(Entity entity) {
+        return entity instanceof net.neoforged.neoforge.entity.PartEntity<?> part
+                ? part.getParent() : entity;
     }
 
     @Override
@@ -154,7 +166,7 @@ public final class FrozenObjectProjectile extends ThrowableProjectile implements
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity target = result.getEntity();
-        if (!hitEntities.add(target.getUUID())) return;
+        if (!hitEntities.add(damageRoot(target).getUUID())) return;
         target.hurt(this.damageSources().thrown(this, this.getOwner()), DAMAGE);
     }
 

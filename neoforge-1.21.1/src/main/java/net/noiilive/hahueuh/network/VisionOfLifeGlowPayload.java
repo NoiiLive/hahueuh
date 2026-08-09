@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 public record VisionOfLifeGlowPayload(List<Integer> hostileIds, List<Integer> passiveIds, List<Integer> playerIds,
-                                       List<Integer> witchFactorIds)
+                                       List<Integer> witchFactorIds, List<Integer> manaIds)
         implements CustomPacketPayload {
     public static final Type<VisionOfLifeGlowPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "vision_of_life_glow"));
@@ -20,6 +20,7 @@ public record VisionOfLifeGlowPayload(List<Integer> hostileIds, List<Integer> pa
             ByteBufCodecs.INT.apply(ByteBufCodecs.list()), VisionOfLifeGlowPayload::passiveIds,
             ByteBufCodecs.INT.apply(ByteBufCodecs.list()), VisionOfLifeGlowPayload::playerIds,
             ByteBufCodecs.INT.apply(ByteBufCodecs.list()), VisionOfLifeGlowPayload::witchFactorIds,
+            ByteBufCodecs.INT.apply(ByteBufCodecs.list()), VisionOfLifeGlowPayload::manaIds,
             VisionOfLifeGlowPayload::new);
 
     @Override

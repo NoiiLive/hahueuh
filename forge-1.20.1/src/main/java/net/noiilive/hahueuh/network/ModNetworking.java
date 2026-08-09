@@ -18,6 +18,60 @@ public final class ModNetworking {
 
     public static void register() {
         CHANNEL.registerMessage(packetId++,
+                SpiritBindMenuPacket.class,
+                SpiritBindMenuPacket::encode,
+                SpiritBindMenuPacket::new,
+                SpiritBindMenuPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritCommuneOpenPacket.class,
+                SpiritCommuneOpenPacket::encode,
+                SpiritCommuneOpenPacket::new,
+                SpiritCommuneOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritOfferPacket.class,
+                SpiritOfferPacket::encode,
+                SpiritOfferPacket::new,
+                SpiritOfferPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritOfferReplyPacket.class,
+                SpiritOfferReplyPacket::encode,
+                SpiritOfferReplyPacket::new,
+                SpiritOfferReplyPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritRenameOpenPacket.class,
+                SpiritRenameOpenPacket::encode,
+                SpiritRenameOpenPacket::new,
+                SpiritRenameOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritRenameListPacket.class,
+                SpiritRenameListPacket::encode,
+                SpiritRenameListPacket::new,
+                SpiritRenameListPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritRenameApplyPacket.class,
+                SpiritRenameApplyPacket::encode,
+                SpiritRenameApplyPacket::new,
+                SpiritRenameApplyPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritBindOpenPacket.class,
+                SpiritBindOpenPacket::encode,
+                SpiritBindOpenPacket::new,
+                SpiritBindOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritBindChoicePacket.class,
+                SpiritBindChoicePacket::encode,
+                SpiritBindChoicePacket::new,
+                SpiritBindChoicePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
                 ReturnByDeathActivatePacket.class,
                 ReturnByDeathActivatePacket::encode,
                 ReturnByDeathActivatePacket::new,
@@ -448,6 +502,12 @@ public final class ModNetworking {
                 GuiltywhipGrappleSyncPacket::encode,
                 GuiltywhipGrappleSyncPacket::new,
                 GuiltywhipGrappleSyncPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                VisionOfLifeManaPacket.class,
+                VisionOfLifeManaPacket::encode,
+                VisionOfLifeManaPacket::new,
+                VisionOfLifeManaPacket::handle);
 
         CHANNEL.registerMessage(packetId++,
                 MorningstarHeadPacket.class,

@@ -22,6 +22,8 @@ public final class FootprintModel {
             ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "textures/entity/footprint_white.png");
     public static final ResourceLocation TEXTURE_PURPLE =
             ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "textures/entity/footprint_purple.png");
+    public static final ResourceLocation TEXTURE_LIGHT_BLUE =
+            ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "textures/entity/footprint_lightblue.png");
 
     private FootprintModel() {}
 

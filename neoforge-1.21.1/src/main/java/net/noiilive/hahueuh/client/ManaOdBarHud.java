@@ -38,6 +38,8 @@ public final class ManaOdBarHud {
     private static final int HEAT_X = 35, HEAT_Y = 30, HEAT_W = 59, HEAT_H = 3;
     private static final int GATE_X = 6, GATE_Y = 6, GATE_SIZE = 30;
 
+    private static final ResourceLocation ORB_EMPTY = tex("spirit_unfilled");
+
     private static final int MAX_STRAIN = 100;
 
     private ManaOdBarHud() {}
@@ -85,6 +87,8 @@ public final class ManaOdBarHud {
         ResourceLocation gate = gateTexture(player);
         graphics.blit(gate, panelX + GATE_X, panelY + GATE_Y, GATE_SIZE, GATE_SIZE,
                 0f, 0f, GATE_SIZE, GATE_SIZE, GATE_SIZE, GATE_SIZE);
+
+        renderSpiritOrbs(graphics, player, panelX, panelY);
     }
 
     private static ResourceLocation gateTexture(LocalPlayer player) {
@@ -99,6 +103,47 @@ public final class ManaOdBarHud {
         };
     }
 
+
+    private static final int ORB_SIZE = 16;
+    private static final int ORB_GAP = 1;
+    private static final int ORB_ROW_Y = 1;
+
+    private static ResourceLocation orbFill(net.noiilive.hahueuh.MagicSchool school) {
+        return tex("spirit_" + school.id);
+    }
+
+    /**
+     * One orb per element the player actually holds a contract for, packed from the left in display
+     * order so there is never a gap. Each orb fills bottom-up with that element's collective spirit
+     * pool, which is what makes "my spirits are topped up" readable at a glance.
+     */
+    private static void renderSpiritOrbs(GuiGraphics graphics, LocalPlayer player, int panelX, int panelY) {
+        net.minecraft.world.entity.player.Player owner = player;
+        if (owner == null) return;
+        java.util.List<net.noiilive.hahueuh.MagicSchool> shown =
+                net.noiilive.hahueuh.SpiritMana.carriedSchools(owner);
+        if (shown.isEmpty()) return;
+
+        int y = panelY + PANEL_H + ORB_ROW_Y;
+        for (int i = 0; i < shown.size(); i++) {
+            net.noiilive.hahueuh.MagicSchool school = shown.get(i);
+            int x = panelX + i * (ORB_SIZE + ORB_GAP);
+            graphics.blit(ORB_EMPTY, x, y, ORB_SIZE, ORB_SIZE,
+                    0f, 0f, ORB_SIZE, ORB_SIZE, ORB_SIZE, ORB_SIZE);
+            float filled = fraction(net.noiilive.hahueuh.SpiritMana.current(owner, school),
+                    net.noiilive.hahueuh.SpiritMana.capacity(owner, school));
+            blitFillBottom(graphics, orbFill(school), x, y, ORB_SIZE, ORB_SIZE, filled);
+        }
+    }
+
+    private static void blitFillBottom(GuiGraphics graphics, ResourceLocation texture, int x, int y,
+                                       int width, int height, float fraction) {
+        int fillHeight = Math.round(height * fraction);
+        if (fillHeight <= 0) return;
+        int top = height - fillHeight;
+        graphics.blit(texture, x, y + top, width, fillHeight,
+                0f, (float) top, width, fillHeight, width, height);
+    }
     private static float fraction(int amount, int max) {
         return max <= 0 ? 0f : Mth.clamp(amount / (float) max, 0f, 1f);
     }

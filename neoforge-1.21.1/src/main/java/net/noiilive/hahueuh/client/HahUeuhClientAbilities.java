@@ -33,6 +33,24 @@ public final class HahUeuhClientAbilities {
 
     @SubscribeEvent
     static void onRegisterAbilities(RegisterAbilitiesEvent event) {
+        event.register(Ability.builder(HahUeuhAbilities.SPIRIT_COMMUNE, HahUeuhAbilities.SPIRITUAL_GENERAL)
+                .translationKey("hahueuh.ability.spirit_commune")
+                .shortLabel(() -> "COM")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.SpiritCommuneOpenPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.SPIRIT_RENAME, HahUeuhAbilities.SPIRITUAL_GENERAL)
+                .translationKey("hahueuh.ability.spirit_rename")
+                .shortLabel(() -> "REN")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.SpiritRenameOpenPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.ANCHOR_SPIRIT, HahUeuhAbilities.SPIRITUAL_GENERAL)
+                .translationKey("hahueuh.ability.anchor_spirit")
+                .shortLabel(() -> "ANC")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.SpiritBindOpenPayload()))
+                .build());
+
         event.register(Ability.builder(HahUeuhAbilities.DOMAIN_VICTIM_ABILITY, HahUeuhAbilities.DOMAIN_AUTHORITY)
                 .translationKey("hahueuh.ability.domain_victim")
                 .shortLabel(() -> "VIC")

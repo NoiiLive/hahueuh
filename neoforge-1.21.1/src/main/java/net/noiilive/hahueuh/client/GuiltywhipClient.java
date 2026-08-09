@@ -79,8 +79,13 @@ public final class GuiltywhipClient {
             event.setSwingHand(false);
             event.setCanceled(true);
             if (!GuiltywhipPhysics.canGrapple(state)) return;
-            net.minecraft.world.entity.Entity target = GuiltywhipPhysics.findGrabTarget(player);
-            Vec3 blockPoint = target == null ? GuiltywhipPhysics.findGrapplePoint(player) : null;
+            float pt = mc.getTimer().getGameTimeDeltaPartialTick(true);
+            Vec3 eye = player.getEyePosition(pt);
+            Vec3 aimAnchor = GuiltywhipPhysics.handAnchor(player, pt);
+            net.minecraft.world.entity.Entity target =
+                    GuiltywhipPhysics.findGrabTarget(player, eye, aimAnchor);
+            Vec3 blockPoint = target == null
+                    ? GuiltywhipPhysics.findGrapplePoint(player, eye, aimAnchor) : null;
             GuiltywhipPhysics.grapple(state, player, HandTracker.resolve(player, 1.0f),
                     target, blockPoint);
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(

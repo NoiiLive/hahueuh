@@ -15,6 +15,9 @@ public final class HahUeuhClientSetup {
     public static void onClientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             net.minecraft.client.gui.screens.MenuScreens.register(
+                    net.noiilive.hahueuh.ModMenus.SPIRIT_BIND.get(),
+                    net.noiilive.hahueuh.client.gui.SpiritBindContainerScreen::new);
+            net.minecraft.client.gui.screens.MenuScreens.register(
                     net.noiilive.hahueuh.ModMenus.BOOK_OF_WISDOM_BIND.get(),
                     net.noiilive.hahueuh.client.gui.BookOfWisdomBindScreen::new);
             net.minecraft.client.gui.screens.MenuScreens.register(
@@ -37,6 +40,14 @@ public final class HahUeuhClientSetup {
 
     @SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(net.noiilive.hahueuh.client.model.BeatriceModel.LAYER,
+                net.noiilive.hahueuh.client.model.BeatriceModel::createBodyLayer);
+        event.registerLayerDefinition(net.noiilive.hahueuh.client.model.PuckModel.LAYER,
+                net.noiilive.hahueuh.client.model.PuckModel::createBodyLayer);
+
+        event.registerLayerDefinition(net.noiilive.hahueuh.client.model.SubaruTracksuitModel.LAYER,
+                net.noiilive.hahueuh.client.model.SubaruTracksuitModel::createBodyLayer);
+
         event.registerLayerDefinition(net.noiilive.hahueuh.client.model.ChainLinkModel.LAYER,
                 net.noiilive.hahueuh.client.model.ChainLinkModel::createBodyLayer);
         event.registerLayerDefinition(net.noiilive.hahueuh.client.model.MorningstarHeadModel.LAYER,
@@ -85,8 +96,23 @@ public final class HahUeuhClientSetup {
     }
 
     @SubscribeEvent
+    public static void onRegisterParticleProviders(
+            net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
+        // Every elemental spirit particle is a plain textured mote; the tier and element differ only
+        // by sprite, so one provider covers all of them.
+        for (net.noiilive.hahueuh.SpiritRank rank : net.noiilive.hahueuh.SpiritRank.values()) {
+            for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.values()) {
+                event.registerSpriteSet(net.noiilive.hahueuh.ModParticles.get(rank, school),
+                        net.noiilive.hahueuh.client.SpiritParticle.Provider::new);
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.WITCH_FACTOR.get(), WitchFactorRenderer::new);
+        event.registerEntityRenderer(ModEntities.BEATRICE.get(), net.noiilive.hahueuh.client.BeatriceRenderer::new);
+        event.registerEntityRenderer(ModEntities.PUCK.get(), net.noiilive.hahueuh.client.PuckRenderer::new);
         event.registerEntityRenderer(ModEntities.FROZEN_OBJECT_PROJECTILE.get(),
                 net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.MINYA_SPIKE.get(), MinyaSpikeRenderer::new);

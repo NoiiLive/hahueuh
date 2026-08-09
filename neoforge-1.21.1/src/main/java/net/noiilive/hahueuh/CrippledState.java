@@ -118,6 +118,22 @@ public final class CrippledState {
         GateStrain.setStrain(player, 0);
     }
 
+    /**
+     * Undoes crippling locks left on a player whose depleted FLAG is no longer set. A rollback can
+     * restore the flag to false without unwinding the attribute modifiers that afflicting applied,
+     * and every recovery path is gated on that flag -- so the player was stuck at one heart forever
+     * with no way back, not even by refilling their Od. The lock itself is the source of truth here.
+     */
+    private void clearStaleLocks(ServerPlayer player) {
+        AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
+        if (health == null || health.getModifier(MAX_HEALTH_LOCK_ID) == null) return;
+        removeModifier(player, Attributes.MAX_HEALTH, MAX_HEALTH_LOCK_ID);
+        removeModifier(player, Attributes.JUMP_STRENGTH, JUMP_LOCK_ID);
+        removeModifier(player, Attributes.STEP_HEIGHT, STEP_HEIGHT_ID);
+        player.removeEffect(MobEffects.WEAKNESS);
+        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+    }
+
     private static void removeModifier(ServerPlayer player, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, ResourceLocation id) {
         AttributeInstance inst = player.getAttribute(attribute);
         if (inst != null) inst.removeModifier(id);
@@ -128,7 +144,10 @@ public final class CrippledState {
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % REAPPLY_INTERVAL != 0) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (!isDepleted(player)) continue;
+            if (!isDepleted(player)) {
+                clearStaleLocks(player);
+                continue;
+            }
             checkRecovery(player);
             if (isDepleted(player)) reapply(player);
         }

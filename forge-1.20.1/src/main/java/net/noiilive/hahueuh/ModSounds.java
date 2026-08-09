@@ -109,5 +109,29 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SEKHMET_USE = SOUND_EVENTS.register("sekhmet_use",
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "sekhmet_use")));
 
+    public static final RegistryObject<SoundEvent> WHIP_GRAB = SOUND_EVENTS.register("whip_grab",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "whip_grab")));
+
+    public static final RegistryObject<SoundEvent> WHIP_CRACK = SOUND_EVENTS.register("whip_crack",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "whip_crack")));
+
+    public static final RegistryObject<SoundEvent> MORNINGSTAR_SWOOSH = SOUND_EVENTS.register("morningstar_swoosh",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "morningstar_swoosh")));
+
+    public static final RegistryObject<SoundEvent> MORNINGSTAR_SWING = SOUND_EVENTS.register("morningstar_swing",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "morningstar_swing")));
+
+    public static final RegistryObject<SoundEvent> MORNINGSTAR_THROW = SOUND_EVENTS.register("morningstar_throw",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "morningstar_throw")));
+
+    public static final RegistryObject<SoundEvent> MORNINGSTAR_HIT = SOUND_EVENTS.register("morningstar_hit",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "morningstar_hit")));
+
+    public static final RegistryObject<SoundEvent> MORNINGSTAR_HEADRATTLE = SOUND_EVENTS.register("morningstar_headrattle",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "morningstar_headrattle")));
+
+    public static final RegistryObject<SoundEvent> MORNINGSTAR_CHAINRATTLE = SOUND_EVENTS.register("morningstar_chainrattle",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HahUeuh.MODID, "morningstar_chainrattle")));
+
     private ModSounds() {}
 }

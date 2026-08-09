@@ -93,4 +93,28 @@ public class ModSounds {
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "door_crossing_open")));
     public static final DeferredHolder<SoundEvent, SoundEvent> DOOR_CROSSING_EXIT = SOUND_EVENTS.register("door_crossing_exit",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "door_crossing_exit")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> WHIP_GRAB = SOUND_EVENTS.register("whip_grab",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "whip_grab")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> WHIP_CRACK = SOUND_EVENTS.register("whip_crack",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "whip_crack")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MORNINGSTAR_SWOOSH = SOUND_EVENTS.register("morningstar_swoosh",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "morningstar_swoosh")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MORNINGSTAR_SWING = SOUND_EVENTS.register("morningstar_swing",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "morningstar_swing")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MORNINGSTAR_THROW = SOUND_EVENTS.register("morningstar_throw",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "morningstar_throw")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MORNINGSTAR_HIT = SOUND_EVENTS.register("morningstar_hit",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "morningstar_hit")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MORNINGSTAR_HEADRATTLE = SOUND_EVENTS.register("morningstar_headrattle",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "morningstar_headrattle")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MORNINGSTAR_CHAINRATTLE = SOUND_EVENTS.register("morningstar_chainrattle",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "morningstar_chainrattle")));
 }
