@@ -21,8 +21,6 @@ public abstract class BookPageScreen extends Screen {
     private static final int TAB_W = 32;
     private static final int TAB_H = 16;
     private static final int TAB_X = 269;
-    // Derived, not a fixed list: the old literal array had exactly five entries and adding a sixth
-    // book tab crashed the screen with an index out of bounds.
     private static final int TAB_Y_FIRST = 16;
     private static final int TAB_Y_STEP = 19;
 

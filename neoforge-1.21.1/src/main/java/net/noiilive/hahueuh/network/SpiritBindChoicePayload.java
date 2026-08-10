@@ -7,7 +7,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.noiilive.hahueuh.HahUeuh;
 
-/** C2S: which entry of the menu the player picked. Re-validated server-side before binding. */
 public record SpiritBindChoicePayload(int index) implements CustomPacketPayload {
 
     public static final Type<SpiritBindChoicePayload> TYPE =

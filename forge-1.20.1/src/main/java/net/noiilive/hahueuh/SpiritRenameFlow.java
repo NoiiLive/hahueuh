@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Publishes the rename list to the client that asked for it. */
 public final class SpiritRenameFlow {
 
     private SpiritRenameFlow() {

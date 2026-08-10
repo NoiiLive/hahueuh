@@ -9,10 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
-/**
- * Mana readings for the entities Vision of Life is currently highlighting. Sent separately from the
- * glow payload so the glow lists stay untouched.
- */
 public record VisionOfLifeManaPayload(List<Integer> ids, List<Integer> current, List<Integer> max)
         implements CustomPacketPayload {
     public static final Type<VisionOfLifeManaPayload> TYPE =

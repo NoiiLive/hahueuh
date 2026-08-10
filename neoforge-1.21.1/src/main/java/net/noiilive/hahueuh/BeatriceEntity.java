@@ -60,8 +60,6 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
 
-        // Standard tamed-companion targeting, the same set wolves use: defend the owner, join their
-        // fights, and retaliate. Without these she has no target and so never casts.
         this.targetSelector.addGoal(1,
                 new net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2,
@@ -131,7 +129,6 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
         }
     }
 
-    /** Tamed-companion behaviour: rejoin the contractor when left behind, unless told to stay. */
     private void tryTeleportToContractor() {
         if (this.isOrderedToSit()) return;
         if (!(this.getOwner() instanceof Player owner) || owner.level() != this.level()) return;
@@ -179,11 +176,6 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
         this.setPersistenceRequired();
     }
 
-    /**
-     * Beatrice is a yin spirit at her core, so she is always a magic user of that school. Her gate is
-     * fixed rather than rolled: a high-end output (90% of the configured max) paired with a poor
-     * efficiency (bottom 10%), so she casts fast but expensively.
-     */
     public void applySpiritGate() {
         setData(ModAttachments.MOB_MAGIC_ROLLED.get(), 2);
         setData(ModAttachments.MOB_MAGIC_SCHOOLS.get(), NamedSpirit.BEATRICE.schoolMask());
@@ -197,7 +189,6 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        // Beatrice fights only through magic; she has no physical attack at all.
         return false;
     }
 
@@ -249,7 +240,6 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        // Beatrice is not invulnerable to her contractor -- only the ally-attacks toggle protects her.
         if (source.getEntity() instanceof Player player && this.isOwnedBy(player)
                 && !HahUeuh.PLAYER_ALLIES.allyAttacksEnabled(player.getUUID())) {
             return false;

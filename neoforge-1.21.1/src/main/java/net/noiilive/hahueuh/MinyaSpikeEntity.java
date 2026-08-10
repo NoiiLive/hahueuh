@@ -250,7 +250,6 @@ public final class MinyaSpikeEntity extends ThrowableProjectile {
         if (!(result.getEntity() instanceof LivingEntity target)) return;
 
         Entity owner = this.getOwner();
-        // A spirit's stakes pass harmlessly through its contractor and their allies.
         if (owner instanceof net.minecraft.world.entity.Mob caster
                 && MobMagic.isProtectedTarget(caster, target)) {
             return;

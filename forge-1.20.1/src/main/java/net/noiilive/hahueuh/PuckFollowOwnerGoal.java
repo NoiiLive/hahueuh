@@ -5,11 +5,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
 
-/**
- * Keeps Puck near his contractor, flying by preference. Hand-rolled rather than vanilla's
- * FollowOwnerGoal because that goal teleports and is written around ground pathing -- Puck should
- * drift to you through the air instead of blinking to your feet.
- */
 public class PuckFollowOwnerGoal extends Goal {
 
     private static final double START_DISTANCE_SQR = 9.0;
@@ -59,24 +54,13 @@ public class PuckFollowOwnerGoal extends Goal {
         if (--repathCooldown > 0) return;
         repathCooldown = REPATH_INTERVAL;
 
-        // Aim slightly above the owner's head so he settles around shoulder height rather than
-        // burrowing toward their feet the way a ground follower would.
-        // Shoulder height, not above the head: overshooting the owner made him climb, arrive, then sag
-        // back down once the path completed.
         double targetY = owner.getY() + owner.getBbHeight() * HOVER_HEIGHT;
-        // Path through the navigation rather than poking the move control directly: FlyingMoveControl
-        // drives pitch and vertical thrust but leaves horizontal travel to the path, so setting a
-        // wanted position alone made him shoot upward while barely drifting in x/z.
         if (!puck.getNavigation().moveTo(owner.getX(), targetY, owner.getZ(), SPEED_MODIFIER)) {
             puck.getMoveControl().setWantedPosition(
                     owner.getX(), targetY, owner.getZ(), SPEED_MODIFIER);
         }
     }
 
-    /**
-     * Past a certain gap, flying back is hopeless -- the owner outruns him, or a wall is in the way.
-     * Blink to a free spot beside them instead, the way a tamed companion would.
-     */
     private boolean teleportNear(LivingEntity owner) {
         for (int attempt = 0; attempt < 10; attempt++) {
             double x = owner.getX() + puck.getRandom().nextInt(5) - 2;

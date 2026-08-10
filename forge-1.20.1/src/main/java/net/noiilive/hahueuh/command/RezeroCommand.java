@@ -772,7 +772,7 @@ public class RezeroCommand {
                 Commands.literal("remove");
         remove.then(Commands.literal("all").executes(RezeroCommand::runSpiritRemoveAll));
 
-        for (MagicSchool school : MagicSchool.values()) {
+        for (MagicSchool school : MagicSchool.ELEMENTS) {
             com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> addSchool =
                     Commands.literal(school.id);
             for (SpiritRank rank : SpiritRank.values()) {
@@ -802,9 +802,6 @@ public class RezeroCommand {
         add.then(addNamed);
         remove.then(removeNamed);
 
-        // The permission gate sits on the SUBCOMMANDS, not on "spirit", so unanchor stays reachable
-        // without op -- it is a repair for a player's own stuck spirits, and runSpiritUnanchor* refuse
-        // a target other than the caller unless they are an operator.
         return Commands.literal("spirit")
                 .then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.literal("get")
@@ -812,8 +809,6 @@ public class RezeroCommand {
                                 .executes(RezeroCommand::runSpiritGet))
                         .then(Commands.literal("affinity")
                                 .requires(source -> source.hasPermission(2))
-                                // get or set must be stated: a bare number silently meaning "write" is too
-                                // easy to fire by accident on a hidden stat.
                                 .then(Commands.literal("get").executes(RezeroCommand::runSpiritAffinity))
                                 .then(Commands.literal("set")
                                         .then(Commands.argument("value", IntegerArgumentType.integer(0))
@@ -828,10 +823,6 @@ public class RezeroCommand {
                         .then(remove.requires(source -> source.hasPermission(2))));
     }
 
-    /**
-     * Waives skill cooldowns for one player REGARDLESS of gamemode, so a survival player can be
-     * exempted for testing or an event without being handed creative.
-     */
     private static int runSetCooldownsEnabled(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         boolean value = BoolArgumentType.getBool(ctx, "value");
@@ -842,7 +833,6 @@ public class RezeroCommand {
         return value ? 1 : 0;
     }
 
-    /** Waives casting costs for one player, again independently of gamemode. */
     private static int runSetManaCostEnabled(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         boolean value = BoolArgumentType.getBool(ctx, "value");
@@ -853,7 +843,6 @@ public class RezeroCommand {
         return value ? 1 : 0;
     }
 
-    /** Clamped to the configured cap, like every other stat setter. */
     private static int runSetSpiritAffinity(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         int max = ConfigMagic.SPIRIT_AFFINITY_MAX.get();
@@ -867,7 +856,6 @@ public class RezeroCommand {
         return runSpiritAffinity(ctx);
     }
 
-    /** The only way to see affinity: it is hidden from every UI on purpose. */
     private static int runSpiritAffinity(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         int value = net.noiilive.hahueuh.SpiritAffinity.get(target);
@@ -878,7 +866,6 @@ public class RezeroCommand {
         return value;
     }
 
-    /** Wipes every contract, graded and named, and strips any stones that held them. */
     private static int runSpiritRemoveAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         int removed = SpiritData.roster(target).size();
@@ -895,10 +882,6 @@ public class RezeroCommand {
         return total;
     }
 
-    /**
-     * A player may unanchor their OWN spirits without op; touching anyone else needs permission 2.
-     * Returns false and complains when refused.
-     */
     private static boolean mayUnanchor(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         if (ctx.getSource().hasPermission(2)) return true;
         if (ctx.getSource().getEntity() == target) return true;
@@ -906,7 +889,6 @@ public class RezeroCommand {
         return false;
     }
 
-    /** Frees every anchored spirit at once, stones included. */
     private static int runSpiritUnanchorAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         if (!mayUnanchor(ctx, target)) return 0;
@@ -928,7 +910,6 @@ public class RezeroCommand {
         return total;
     }
 
-    /** Completes on the target's own anchored spirit names, quoted so spaces survive. */
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestAnchoredSpirits(
             CommandContext<CommandSourceStack> ctx,
             com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
@@ -941,15 +922,10 @@ public class RezeroCommand {
                 }
             }
         } catch (Exception ignored) {
-            // The player argument may not be resolvable yet while the user is still typing.
         }
         return builder.buildFuture();
     }
 
-    /**
-     * Anchored spirit names, INCLUDING named spirits like Puck -- their anchor is a crystal too, and
-     * leaving them out meant Puck could never be unanchored.
-     */
     private static java.util.List<String> anchoredNames(ServerPlayer target) {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (SpiritRecord record : SpiritRoster.anchored(SpiritData.roster(target))) {
@@ -962,7 +938,6 @@ public class RezeroCommand {
         return out;
     }
 
-    /** Lists what is anchored, so the player can see the exact name to pass. */
     private static int runSpiritUnanchorList(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         if (!mayUnanchor(ctx, target)) return 0;
@@ -977,10 +952,6 @@ public class RezeroCommand {
         return anchored.size();
     }
 
-    /**
-     * Frees a named spirit. Deliberately a NO-OP when it is not anchored, so it is safe to run as a
-     * blind repair when a crystal was lost in a way the destruction hooks missed.
-     */
     private static int runSpiritUnanchor(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         if (!mayUnanchor(ctx, target)) return 0;
@@ -988,16 +959,12 @@ public class RezeroCommand {
         for (SpiritRecord record : SpiritRoster.anchored(SpiritData.roster(target))) {
             if (record.displayName().getString().equalsIgnoreCase(wanted)) {
                 SpiritData.update(target, record.withAnchored(false));
-                // Clearing only the flag left the stone still showing its spirit; strip the crystal too
-                // so the item and the roster agree.
                 net.noiilive.hahueuh.SpiritAnchor.clearBound(target, record.id());
                 ctx.getSource().sendSuccess(() -> Component.translatable(
                         "hahueuh.command.spirit_unanchored", record.displayName()), true);
                 return 1;
             }
         }
-        // Named spirits are not roster records; their anchor is the crystal itself, so freeing one
-        // means stripping the stone.
         for (net.minecraft.world.item.ItemStack stack : net.noiilive.hahueuh.SpiritAnchor.carriedAnchors(target)) {
             net.noiilive.hahueuh.SpiritAnchorData data = net.noiilive.hahueuh.SpiritAnchor.read(stack);
             if (data == null || !data.isNamed()) continue;
@@ -1102,7 +1069,7 @@ public class RezeroCommand {
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> magicCommand() {
         var playerArg = Commands.argument("player", EntityArgument.player());
-        for (MagicSchool school : MagicSchool.values()) {
+        for (MagicSchool school : MagicSchool.ELEMENTS) {
             playerArg.then(Commands.literal(school.id)
                     .then(Commands.literal("acquired")
                             .then(Commands.argument("value", BoolArgumentType.bool())

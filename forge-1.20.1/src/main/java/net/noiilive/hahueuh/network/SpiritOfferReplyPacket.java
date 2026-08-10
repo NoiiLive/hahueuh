@@ -7,7 +7,6 @@ import net.noiilive.hahueuh.SpiritCommuneFlow;
 
 import java.util.function.Supplier;
 
-/** C2S: accept or decline the pending offer. */
 public class SpiritOfferReplyPacket {
 
     private final boolean accept;

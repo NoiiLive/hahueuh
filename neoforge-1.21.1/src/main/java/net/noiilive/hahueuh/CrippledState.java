@@ -47,10 +47,6 @@ public final class CrippledState {
         return player.getData(ModAttachments.PLAYER_OD_CURRENT.get());
     }
 
-    /**
-     * Un-cripples a player whose Od has been restored above zero by some other means
-     * (commands, lifespan reroll, etc.) without going through a normal death respawn.
-     */
     public void checkRecovery(ServerPlayer player) {
         if (!isDepleted(player) || currentOd(player) <= 0) return;
         clear(player);
@@ -118,12 +114,6 @@ public final class CrippledState {
         GateStrain.setStrain(player, 0);
     }
 
-    /**
-     * Undoes crippling locks left on a player whose depleted FLAG is no longer set. A rollback can
-     * restore the flag to false without unwinding the attribute modifiers that afflicting applied,
-     * and every recovery path is gated on that flag -- so the player was stuck at one heart forever
-     * with no way back, not even by refilling their Od. The lock itself is the source of truth here.
-     */
     private void clearStaleLocks(ServerPlayer player) {
         AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
         if (health == null || health.getModifier(MAX_HEALTH_LOCK_ID) == null) return;

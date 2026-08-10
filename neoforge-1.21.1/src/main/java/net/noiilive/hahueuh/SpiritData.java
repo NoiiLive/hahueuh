@@ -5,7 +5,6 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 
-/** Reads and writes a player's spirit roster, migrating the old count array on first access. */
 public final class SpiritData {
 
     private static final String KEY = "Spirits";
@@ -17,7 +16,6 @@ public final class SpiritData {
     public static List<SpiritRecord> roster(Player player) {
         CompoundTag tag = player.getData(ModAttachments.PLAYER_SPIRIT_ROSTER.get());
         if (!tag.getBoolean(MIGRATED)) {
-            // One-time conversion: without this every existing player silently loses their contracts.
             List<SpiritRecord> migrated =
                     SpiritRoster.migrate(player.getData(ModAttachments.PLAYER_SPIRIT_CONTRACTS.get()));
             setRoster(player, migrated);
@@ -26,7 +24,6 @@ public final class SpiritData {
         return SpiritRoster.load(tag.getList(KEY, net.minecraft.nbt.Tag.TAG_COMPOUND));
     }
 
-    /** Reads a roster straight from its tag, for callers that hold no Player reference. */
     public static List<SpiritRecord> rosterOf(CompoundTag tag) {
         return tag == null ? new java.util.ArrayList<>()
                 : SpiritRoster.load(tag.getList(KEY, net.minecraft.nbt.Tag.TAG_COMPOUND));

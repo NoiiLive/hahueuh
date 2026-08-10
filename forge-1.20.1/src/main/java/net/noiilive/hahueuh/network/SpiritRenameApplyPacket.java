@@ -7,7 +7,6 @@ import net.noiilive.hahueuh.SpiritRenaming;
 
 import java.util.function.Supplier;
 
-/** C2S: rename entry {@code index} of the offered list. An empty name clears it. */
 public class SpiritRenameApplyPacket {
 
     private final int index;

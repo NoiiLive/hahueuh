@@ -7,7 +7,6 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** S2C: a spirit answered and wants a contract. */
 public class SpiritOfferPacket {
 
     private final String spiritName;

@@ -10,8 +10,6 @@ version="${mod_version}"
 displayName="${mod_name}"
 displayURL="https://www.curseforge.com/minecraft/mc-mods/hah-ueuh"
 
-# A file name (in the root of the mod JAR) containing a logo for display
-#logoFile="examplemod.png" #optional
 
 credits="Noiilive (Developer), Tappei Nagatsuki (Re:Zero Author)"
 authors="NoiiLive"

@@ -12,7 +12,6 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, HahUeuh.MODID);
 
-    /** The only thing a spirit may be anchored to. */
     public static final RegistryObject<net.minecraft.world.item.BlockItem> GLINTSTONE_ORE_ITEM =
             ITEMS.register("glintstone_ore", () -> new net.minecraft.world.item.BlockItem(
                     ModBlocks.GLINTSTONE_ORE.get(), new Item.Properties()));

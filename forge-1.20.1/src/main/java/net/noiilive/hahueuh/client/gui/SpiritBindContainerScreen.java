@@ -12,12 +12,6 @@ import net.noiilive.hahueuh.menu.SpiritBindMenu;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The bind menu: a Glintstone slot, the player's inventory, and a scrollable list of contracted but
- * unbound spirits. Clicking an entry binds it to whatever is in the slot.
- *
- * <p>Every part is a texture, so the look changes by editing spirit_bind_background.png alone.
- */
 public class SpiritBindContainerScreen extends AbstractContainerScreen<SpiritBindMenu> {
 
     private static ResourceLocation tex(String name) {
@@ -39,7 +33,6 @@ public class SpiritBindContainerScreen extends AbstractContainerScreen<SpiritBin
     private int scroll;
     private int hovered = -1;
 
-    /** The server tells us what may be bound; the client only ever sends back an index. */
     public static void setEntries(List<Component> list) {
         entries = new ArrayList<>(list);
     }
@@ -49,7 +42,6 @@ public class SpiritBindContainerScreen extends AbstractContainerScreen<SpiritBin
         this.imageWidth = 176;
         this.imageHeight = 217;
         this.inventoryLabelY = this.imageHeight - 97;
-        // Vanilla container panels use dark labels; the inherited white is unreadable on one.
         this.titleLabelY = 6;
     }
 
@@ -59,7 +51,6 @@ public class SpiritBindContainerScreen extends AbstractContainerScreen<SpiritBin
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        // Drawn without shadow and in dark grey, the way vanilla container titles are.
         graphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 0xFF404040, false);
         graphics.drawString(this.font, this.playerInventoryTitle,
                 this.inventoryLabelX, this.inventoryLabelY, 0xFF404040, false);

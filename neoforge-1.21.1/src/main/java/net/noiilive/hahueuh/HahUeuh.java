@@ -805,7 +805,8 @@ public class HahUeuh {
                 net.noiilive.hahueuh.network.SpiritCommuneOpenPayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-                        SpiritCommuneFlow.attempt(sp);
+                        net.noiilive.hahueuh.magic.SpellRegistry.get(net.noiilive.hahueuh.magic.Spells.SPIRIT_COMMUNE)
+                                .ifPresent(spell -> SPELL_CASTING.tryStart(sp, spell));
                     }
                 });
 

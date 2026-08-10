@@ -69,14 +69,12 @@ public final class SkillsScreen extends BookPageScreen {
         };
     }
 
-    /** One category for now; the tab exists so spirit skills have a home separate from magic. */
     private static List<Authority> spiritualCategories() {
         List<Authority> list = new ArrayList<>();
         AuthorityRegistry.get(net.noiilive.hahueuh.HahUeuhAbilities.SPIRITUAL_GENERAL).ifPresent(list::add);
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (player != null) {
-            for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.values()) {
-                // Borrowed schools only: one the player owns outright belongs under Magic.
+            for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.ELEMENTS) {
                 if (!school.acquiredNatively(player) && school.grantedBySpirit(player)) {
                     AuthorityRegistry.get(school.authorityId).ifPresent(list::add);
                 }
@@ -92,8 +90,7 @@ public final class SkillsScreen extends BookPageScreen {
         if (net.noiilive.hahueuh.MagicSchool.canUseGeneralMagic(player)) {
             AuthorityRegistry.get(net.noiilive.hahueuh.MagicSchool.GENERAL_AUTHORITY).ifPresent(list::add);
         }
-        for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.values()) {
-            // Only schools of the player's OWN gate; anything a spirit lends lives in Spiritual Arts.
+        for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.ELEMENTS) {
             if (school.acquiredNatively(player)) {
                 AuthorityRegistry.get(school.authorityId).ifPresent(list::add);
             }
@@ -112,8 +109,6 @@ public final class SkillsScreen extends BookPageScreen {
         if (selectedCategory < 0 || selectedCategory >= categories.size()) return List.of();
         return AbilityRegistry.forAuthority(categories.get(selectedCategory).id()).stream()
                 .filter(Ability::isAvailable)
-                // Hide spells a lent spirit is too weak to teach, so the list matches what will
-                // actually cast rather than failing at the moment of use.
                 .filter(SkillsScreenSupport::withinSpiritTier).toList();
     }
 
@@ -255,9 +250,6 @@ public final class SkillsScreen extends BookPageScreen {
             skillScroll = clampScroll(skillScroll + step, skills().size());
             return true;
         }
-        // Anywhere else on the page still scrolls SOMETHING: pick the nearer column. Strict hover
-        // gating meant a near-miss on the category strip scrolled nothing at all, which read as the
-        // left side having no scroll and put later tabs out of reach.
         double middle = left + (LEFT_BUTTON_X + RIGHT_BUTTON_X + BUTTON_W) / 2.0;
         if (mouseX < middle) {
             categoryScroll = clampScroll(categoryScroll + step, categories().size());

@@ -39,10 +39,20 @@ public final class PlayerStats {
         for (PlayerStat stat : PlayerStat.ORDERED) {
             int proficiency = 1 + player.getRandom().nextInt(proficiencyMax);
             int capacity = 1 + player.getRandom().nextInt(capacityMax);
-            block = block.with(stat, new StatEntry(proficiency, capacity, capacity, 0));
+            block = block.with(stat, new StatEntry(proficiency, capacity,
+                    rollBaseLevel(player.getRandom(), proficiency, capacity), 0));
         }
         store(player, block);
         StatEffects.refresh(player);
+    }
+
+    private static int rollBaseLevel(net.minecraft.util.RandomSource random, int proficiency, int capacity) {
+        double min = ConfigPlayer.STAT_BASE_LEVEL_MIN_MULTIPLIER.get();
+        double max = Math.max(min, ConfigPlayer.STAT_BASE_LEVEL_MAX_MULTIPLIER.get());
+        double multiplier = min + random.nextDouble() * (max - min);
+        int level = (int) Math.round(proficiency * multiplier);
+        int cap = capacity * ConfigPlayer.STAT_CAP_PER_CAPACITY.get();
+        return Math.max(1, Math.min(level, cap));
     }
 
     public static void addProgress(ServerPlayer player, PlayerStat stat, int amount) {
@@ -95,8 +105,6 @@ public final class PlayerStats {
         ensureRolled(player);
         PlayerStatBlock block = of(player);
         StatEntry entry = block.get(stat);
-        // Clamped to the configured roll maximum: a setter that can exceed the cap makes the cap a
-        // suggestion, and the value feeds stat bonuses that assume it.
         int value = Math.max(1, Math.min(proficiency, ConfigPlayer.STAT_PROFICIENCY_MAX.get()));
         store(player, block.with(stat, new StatEntry(value, entry.capacity(), entry.level(), entry.progress())));
         StatEffects.refresh(player);

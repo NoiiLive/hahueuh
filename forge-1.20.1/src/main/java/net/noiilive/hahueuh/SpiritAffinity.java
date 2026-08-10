@@ -2,11 +2,6 @@ package net.noiilive.hahueuh;
 
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * A player's hidden knack for reaching spirits, rolled once and never shown in any UI -- only a
- * getter command can read it. Stored as 0 until first asked for, so the roll happens lazily rather
- * than needing a join hook.
- */
 public final class SpiritAffinity {
 
     private SpiritAffinity() {

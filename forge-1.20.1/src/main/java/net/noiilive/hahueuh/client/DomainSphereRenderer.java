@@ -75,7 +75,6 @@ public final class DomainSphereRenderer {
 
                 vec3 col = texture(DiffuseSampler, texCoord).rgb;
 
-                // Composite the glowing white spherical shell (front + back hits).
                 if (disc >= 0.0) {
                     float sqrtDisc = sqrt(disc);
                     float t1 = b - sqrtDisc;

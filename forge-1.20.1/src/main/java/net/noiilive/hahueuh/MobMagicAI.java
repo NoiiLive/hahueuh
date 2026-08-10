@@ -33,12 +33,9 @@ public final class MobMagicAI {
     @SubscribeEvent
     public void onEntityTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-        // Spirits are contracted, not rolled, so the mob-magic toggle must not silence them.
         boolean spirit = mob instanceof BeatriceEntity;
         if (!spirit && !ConfigMagic.MOB_MAGIC_ENABLED.get()) return;
 
-        // Roll lazily rather than on spawn so mobs that predate the feature, or that were spawned
-        // before config load, still get exactly one roll.
         if (net.noiilive.hahueuh.capability.MobWitchFactorData.get(mob).getMagicRolled() == 0) {
             if (!MobMagic.isEligibleType(mob)) return;
             MobMagic.ensureRolled(mob);
@@ -96,7 +93,6 @@ public final class MobMagicAI {
         }
     }
 
-    /** Being struck mid-cast cancels the spell, exactly as it does for players. */
     @SubscribeEvent
     public void onMagicMobHurt(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
@@ -113,12 +109,6 @@ public final class MobMagicAI {
         if (current == null || !current.isAlive()) mob.setTarget(attacker);
     }
 
-    /**
-     * Tamed companions join their contractor's fights. {@code OwnerHurtTargetGoal} only reacts to
-     * {@code getLastHurtMob}, which vanilla does not set for every attack path, so a spirit would sit
-     * still while its contractor swung at a passive mob or an unprovoked player. Reading the damage
-     * event directly covers every case.
-     */
     @SubscribeEvent
     public void onContractorAttack(LivingAttackEvent event) {
         if (!(event.getSource().getEntity() instanceof Player owner)) return;
@@ -154,7 +144,6 @@ public final class MobMagicAI {
         if (mob.getTarget() != null) mob.setTarget(null);
     }
 
-    /** A mob that already hunts on its own needs no help; only passive mobs get a retaliation goal. */
     private static boolean hasNativeTargetGoal(Mob mob) {
         for (WrappedGoal wrapped : mob.targetSelector.getAvailableGoals()) {
             if (wrapped.getGoal() instanceof NearestAttackableTargetGoal<?>) return true;

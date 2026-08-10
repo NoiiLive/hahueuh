@@ -175,25 +175,17 @@ public final class ModAttachments {
                     () -> AttachmentType.<int[]>builder(SpiritContracts::empty)
                             .serialize(Codec.INT_STREAM.xmap(
                                     java.util.stream.IntStream::toArray, java.util.Arrays::stream))
-                            // Synced so the spirit orb HUD can read pools client-side.
                             .sync(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list())
                                     .map(l -> l.stream().mapToInt(Integer::intValue).toArray(),
                                          a -> java.util.Arrays.stream(a).boxed().toList()))
                             .copyOnDeath()
                             .build());
 
-    /**
-     * The roster of individually-identified spirits, held as a CompoundTag with a "Spirits" list.
-     * A tag rather than a typed codec because {@link SpiritRecord} already knows how to save itself.
-     * Kept ALONGSIDE the old count array, which is still read once to migrate players who predate it.
-     */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_SPIRIT_ROSTER =
             ATTACHMENT_TYPES.register("player_spirit_roster",
                     () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(
                                     (net.neoforged.neoforge.attachment.IAttachmentHolder holder) -> new net.minecraft.nbt.CompoundTag())
                             .serialize(net.minecraft.nbt.CompoundTag.CODEC)
-                            // Synced: the book decides which schools a spirit lends CLIENT-side, so an
-                            // unsynced roster reads as "no spirits" and the tab never appears.
                             .sync(ByteBufCodecs.COMPOUND_TAG)
                             .copyOnDeath()
                             .build());

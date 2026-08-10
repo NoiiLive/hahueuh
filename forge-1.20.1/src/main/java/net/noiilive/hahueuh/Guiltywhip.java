@@ -62,9 +62,6 @@ public final class Guiltywhip {
         GuiltywhipPhysics.State state = states.get(player.getUUID());
         if (state == null || !GuiltywhipPhysics.canGrapple(state)) return;
 
-        // The client suppresses the vanilla swing so its use never fires, so drive the arm from here.
-        // Server-side with updateSelf broadcasts to trackers AND back to the caster in one call, and a
-        // miss still swings -- the whip went out either way.
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
 
         net.minecraft.world.entity.Entity target = null;

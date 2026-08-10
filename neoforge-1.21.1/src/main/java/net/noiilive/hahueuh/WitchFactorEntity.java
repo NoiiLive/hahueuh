@@ -140,8 +140,6 @@ public final class WitchFactorEntity extends PathfinderMob {
         int bestScore = Integer.MIN_VALUE;
         double bestDistSqr = Double.MAX_VALUE;
         for (ServerPlayer candidate : serverLevel.getServer().getPlayerList().getPlayers()) {
-            // The player list is server-wide. A candidate in another dimension cannot be pathed to, so
-            // letting one win the slot leaves the witch factor idling while a local player is ignored.
             if (candidate.level() != serverLevel) continue;
             UUID candidateUuid = candidate.getUUID();
             boolean eligible = switch (assignedAuthority) {
@@ -185,11 +183,6 @@ public final class WitchFactorEntity extends PathfinderMob {
         return best;
     }
 
-    /**
-     * Equal compatibility is the normal case once several players are maxed out, so ties break on
-     * distance. Comparing score alone let the player list's join order decide every tie, which meant
-     * one player was hunted forever and every other maxed player was silently never sought.
-     */
     private static boolean isBetterTarget(int score, double distSqr, LivingEntity best,
                                           int bestScore, double bestDistSqr) {
         if (best == null) return true;
@@ -239,9 +232,6 @@ public final class WitchFactorEntity extends PathfinderMob {
             }
             if (target != null) {
                 double speed = ConfigMain.WITCH_FACTOR_SPEED.get();
-                // A full path is only found within pathfinding range; past that createPath returns null
-                // and the witch factor simply stands still, which reads as "it never came for me".
-                // Fall back to closing the gap by hand until a real path becomes possible.
                 if (!getNavigation().moveTo(target, speed)) {
                     net.minecraft.world.phys.Vec3 step = position().add(
                             target.position().subtract(position()).normalize().scale(8.0));

@@ -60,10 +60,25 @@ public final class ConfigPlayer {
             .defineInRange("statProficiencyMax", 10, 1, 1000);
 
     public static final ModConfigSpec.IntValue STAT_CAPACITY_MAX = BUILDER
-            .comment("Player stats: upper bound of the Capacity roll each stat gets at creation. Capacity sets",
-                     "the level you start that stat at and, via statCapPerCapacity, the level it caps out at.",
+            .comment("Player stats: upper bound of the Capacity roll each stat gets at creation. Capacity sets,",
+                     "via statCapPerCapacity, the level that stat caps out at.",
                      "Rolls 1 to this value inclusive. Default: 10. Range: 1 to 1000.")
             .defineInRange("statCapacityMax", 10, 1, 1000);
+
+    public static final ModConfigSpec.DoubleValue STAT_BASE_LEVEL_MIN_MULTIPLIER = BUILDER
+            .comment("Player stats: lowest multiple of Proficiency a stat can START at. The starting level is",
+                     "Proficiency times a fresh roll between this and statBaseLevelMaxMultiplier, so a lucky",
+                     "roll opens with a head start. Always clamped to the stat's Capacity cap afterwards, so a",
+                     "poor Capacity roll still caps a high starting level down.",
+                     "Default: 1.0. Range: 0.0 to 100.0.")
+            .defineInRange("statBaseLevelMinMultiplier", 1.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue STAT_BASE_LEVEL_MAX_MULTIPLIER = BUILDER
+            .comment("Player stats: highest multiple of Proficiency a stat can START at. With the default 2.0",
+                     "and a maximum Proficiency roll of 10, the luckiest opening level is 20.",
+                     "Values below statBaseLevelMinMultiplier are treated as equal to it.",
+                     "Default: 2.0. Range: 0.0 to 100.0.")
+            .defineInRange("statBaseLevelMaxMultiplier", 2.0, 0.0, 100.0);
 
     public static final ModConfigSpec.IntValue STAT_PROGRESS_PER_LEVEL = BUILDER
             .comment("Player stats: how much progress a stat needs to gain a level. The bar in the Book of Life",
@@ -76,10 +91,6 @@ public final class ConfigPlayer {
                      "Default: 10. Range: 1 to 1000.")
             .defineInRange("statCapPerCapacity", 10, 1, 1000);
 
-    // Every bonus below is the value at a theoretical perfect stat: Proficiency 10, level 100
-    // (which needs Capacity 10). What you actually get scales by (level x Proficiency) / 1000,
-    // so a level-100 stat gets the full value at Proficiency 10 and a tenth of it at Proficiency 1.
-    // Each entry lists both ends of that range so the baseline is easy to picture.
 
     public static final ModConfigSpec.DoubleValue TENACITY_MAX_HEALTH_BONUS = BUILDER
             .comment("Tenacity: bonus max health at a perfect stat, as a fraction.",

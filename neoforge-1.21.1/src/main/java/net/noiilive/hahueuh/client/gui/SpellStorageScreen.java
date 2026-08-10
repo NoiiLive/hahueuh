@@ -40,7 +40,7 @@ public final class SpellStorageScreen extends Screen {
     protected void init() {
         storable.clear();
         for (Spell spell : SpellRegistry.all()) {
-            if (!spell.id().equals(Spells.AL_SHAMAK)) storable.add(spell);
+            if (!spell.id().equals(Spells.AL_SHAMAK) && spell.school().isElemental()) storable.add(spell);
         }
 
         int room = Math.max(ROW_STEP, height - TOP_MARGIN - BOTTOM_MARGIN);

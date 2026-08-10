@@ -54,6 +54,7 @@ public final class Spells {
     public static final ResourceLocation DOOR_CROSSING = new ResourceLocation(HahUeuh.MODID, "door_crossing");
     public static final ResourceLocation EMM = new ResourceLocation(HahUeuh.MODID, "emm");
     public static final ResourceLocation EMT = new ResourceLocation(HahUeuh.MODID, "emt");
+    public static final ResourceLocation SPIRIT_COMMUNE = new ResourceLocation(HahUeuh.MODID, "spirit_commune");
 
     private static final int SHAMAK_CLOUD_EXPAND_TICKS = 24;
     private static final double UL_SHAMAK_CAST_RANGE = 20.0;
@@ -69,8 +70,12 @@ public final class Spells {
 
     private Spells() {}
 
+    private static void registerYin(Spell spell) {
+        SpellRegistry.register(spell.school(MagicSchool.YIN));
+    }
+
     public static void registerAll() {
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 SHAMAK,
                 ConfigMagicYin.SHAMAK_TOTAL_MANA::get,
                 ConfigMagicYin.SHAMAK_MANA_PER_TICK::get,
@@ -78,7 +83,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EL_SHAMAK,
                 ConfigMagicYin.EL_SHAMAK_TOTAL_MANA::get,
                 ConfigMagicYin.EL_SHAMAK_MANA_PER_TICK::get,
@@ -86,7 +91,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castElShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 UL_SHAMAK,
                 ConfigMagicYin.UL_SHAMAK_TOTAL_MANA::get,
                 ConfigMagicYin.UL_SHAMAK_MANA_PER_TICK::get,
@@ -94,7 +99,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castUlShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 AL_SHAMAK,
                 ConfigMagicYin.AL_SHAMAK_TOTAL_MANA::get,
                 ConfigMagicYin.AL_SHAMAK_MANA_PER_TICK::get,
@@ -102,7 +107,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castAlShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 OL_SHAMAK,
                 ConfigMagicYin.OL_SHAMAK_TOTAL_MANA::get,
                 ConfigMagicYin.OL_SHAMAK_MANA_PER_TICK::get,
@@ -110,7 +115,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.OL_SHAMAK::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 MINYA,
                 ConfigMagicYin.MINYA_TOTAL_MANA::get,
                 ConfigMagicYin.MINYA_MANA_PER_TICK::get,
@@ -118,7 +123,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castMinya));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EL_MINYA,
                 ConfigMagicYin.EL_MINYA_TOTAL_MANA::get,
                 ConfigMagicYin.EL_MINYA_MANA_PER_TICK::get,
@@ -126,7 +131,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castElMinya));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 UL_MINYA,
                 ConfigMagicYin.UL_MINYA_TOTAL_MANA::get,
                 ConfigMagicYin.UL_MINYA_MANA_PER_TICK::get,
@@ -134,7 +139,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castUlMinya));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 MURAK,
                 ConfigMagicYin.MURAK_TOTAL_MANA::get,
                 ConfigMagicYin.MURAK_MANA_PER_TICK::get,
@@ -142,7 +147,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.MURAK::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 AL_KARUM,
                 ConfigMagicYin.AL_KARUM_TOTAL_MANA::get,
                 ConfigMagicYin.AL_KARUM_MANA_PER_TICK::get,
@@ -150,7 +155,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 Spells::castAlKarum));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 VITA,
                 ConfigMagicYin.VITA_TOTAL_MANA::get,
                 ConfigMagicYin.VITA_MANA_PER_TICK::get,
@@ -158,7 +163,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.VITA::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EL_VITA,
                 ConfigMagicYin.EL_VITA_TOTAL_MANA::get,
                 ConfigMagicYin.EL_VITA_MANA_PER_TICK::get,
@@ -166,7 +171,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.EL_VITA::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 TELEPORTATION,
                 ConfigMagicYin.TELEPORT_TOTAL_MANA::get,
                 ConfigMagicYin.TELEPORT_MANA_PER_TICK::get,
@@ -174,7 +179,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.TELEPORTATION::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 DOOR_CROSSING,
                 ConfigMagicYin.DOOR_CROSSING_TOTAL_MANA::get,
                 ConfigMagicYin.DOOR_CROSSING_MANA_PER_TICK::get,
@@ -182,7 +187,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.DOOR_CROSSING::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EMM,
                 ConfigMagicYin.EMM_TOTAL_MANA::get,
                 ConfigMagicYin.EMM_MANA_PER_TICK::get,
@@ -190,7 +195,7 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.EMM::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EMT,
                 ConfigMagicYin.EMT_TOTAL_MANA::get,
                 ConfigMagicYin.EMT_MANA_PER_TICK::get,
@@ -198,6 +203,14 @@ public final class Spells {
                 player -> MagicSchool.YIN.acquiredBy(PlayerData.get(player)),
                 HahUeuh.EMT::cast));
 
+        SpellRegistry.register(new Spell(
+                SPIRIT_COMMUNE,
+                net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_MANA_COST::get,
+                net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_MANA_PER_TICK::get,
+                () -> net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_COOLDOWN_MINUTES.get() * 60,
+                player -> true,
+                net.noiilive.hahueuh.SpiritCommuneFlow::attempt)
+                .school(MagicSchool.GENERAL));
     }
 
     private static void castAlKarum(ServerPlayer caster) {
@@ -364,9 +377,6 @@ public final class Spells {
         net.minecraft.world.entity.Entity target = caster.serverLevel().getEntity(targetId);
         if (target == null || !target.isAlive()) return;
 
-        // An Ol Shamak seal holds its victim's stats frozen and only the seal itself can lift them.
-        // Banishing a sealed entity and returning it left those effects applied with nothing left to
-        // undo them, so a sealed target is barred from Al Shamak entirely rather than half-handled.
         if (HahUeuh.OL_SHAMAK.isSealed(target)) {
             caster.displayClientMessage(net.minecraft.network.chat.Component.translatable(
                             "hahueuh.message.al_shamak_sealed")

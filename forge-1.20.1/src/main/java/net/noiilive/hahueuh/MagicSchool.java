@@ -13,23 +13,34 @@ public enum MagicSchool {
     EARTH("earth"),
     WIND("wind"),
     YIN("yin"),
-    YANG("yang");
+    YANG("yang"),
+    GENERAL("general", "magic_general");
 
     public static final ResourceLocation GENERAL_AUTHORITY =
             new ResourceLocation(HahUeuh.MODID, "magic_general");
+
+    public static final MagicSchool[] ELEMENTS = {FIRE, WATER, EARTH, WIND, YIN, YANG};
 
     public final String id;
     public final ResourceLocation authorityId;
     public final String translationKey;
 
     MagicSchool(String id) {
+        this(id, id);
+    }
+
+    MagicSchool(String id, String authorityPath) {
         this.id = id;
-        this.authorityId = new ResourceLocation(HahUeuh.MODID, id);
-        this.translationKey = "hahueuh.authority." + id;
+        this.authorityId = new ResourceLocation(HahUeuh.MODID, authorityPath);
+        this.translationKey = "hahueuh.authority." + authorityPath;
     }
 
     private int bit() {
         return 1 << ordinal();
+    }
+
+    public boolean isElemental() {
+        return this != GENERAL;
     }
 
     public static MagicSchool byId(String id) {
@@ -40,28 +51,18 @@ public enum MagicSchool {
     }
 
     public boolean acquiredBy(PlayerData data) {
+        if (this == GENERAL) return true;
         if ((data.getMagicSchools() & bit()) != 0) return true;
         return grantedBySpirit(data);
     }
 
-    /**
-     * A contracted spirit lends its element to its contractor for as long as the contract lasts. This
-     * is deliberately NOT written into the magic-school mask: access has to evaporate the moment the
-     * last spirit of that school is lost, and a granted bit would linger. Every school gate in the
-     * mod runs through {@code acquiredBy}, so the skills tab, spell casting and the client HUD all
-     * pick this up at once.
-     */
-    /**
-     * Whether the player has this school in their OWN gate. The book keeps spirit-granted schools in
-     * the Spiritual Arts tab rather than Magic, so the two questions have to be asked separately --
-     * {@link #acquiredBy} is still the right check for whether a spell may be cast at all.
-     */
     public boolean acquiredNatively(PlayerData data) {
+        if (this == GENERAL) return true;
         return (data.getMagicSchools() & bit()) != 0;
     }
 
     public boolean grantedBySpirit(PlayerData data) {
-        // Off the roster, so a spirit granted after the count array was retired still unlocks its school.
+        if (this == GENERAL) return false;
         if (SpiritRoster.hasSchool(SpiritData.rosterOf(data.getSpiritRoster()), this)) return true;
         int named = data.getNamedSpirits();
         for (NamedSpirit spirit : NamedSpirit.values()) {

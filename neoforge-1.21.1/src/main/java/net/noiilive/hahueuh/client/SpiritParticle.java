@@ -35,11 +35,6 @@ public class SpiritParticle extends TextureSheetParticle {
         this.alpha = alphaAt(this.age);
     }
 
-    /**
-     * Ramps in over a few ticks so the mote does not appear out of nothing, and all the way down to a
-     * true zero at the end -- stopping short of 0 is what made them look like they popped out of
-     * existence rather than faded.
-     */
     private float alphaAt(int age) {
         if (age < FADE_IN_TICKS) {
             return (age + 1) / (float) FADE_IN_TICKS;
@@ -51,7 +46,6 @@ public class SpiritParticle extends TextureSheetParticle {
         return 1.0f;
     }
 
-    /** Spirit motes are their own light source, so they stay visible in the dark. */
     @Override
     public int getLightColor(float partialTick) {
         return FULLBRIGHT;
@@ -59,7 +53,6 @@ public class SpiritParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        // Translucent, not opaque: the opaque sheet disables blending, so alpha would do nothing.
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 

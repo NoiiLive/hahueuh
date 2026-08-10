@@ -26,7 +26,7 @@ public final class ModParticles {
             Map<MagicSchool, RegistryObject<SimpleParticleType>> schools =
                     BY_TIER.computeIfAbsent(rank, r -> new EnumMap<>(MagicSchool.class));
             Map<MagicSchool, RegistryObject<SimpleParticleType>> shared = sharedWith(rank);
-            for (MagicSchool school : MagicSchool.values()) {
+            for (MagicSchool school : MagicSchool.ELEMENTS) {
                 schools.put(school, shared != null ? shared.get(school)
                         : PARTICLE_TYPES.register(tier + "_" + school.id,
                                 () -> new SimpleParticleType(false)));
@@ -34,10 +34,6 @@ public final class ModParticles {
         }
     }
 
-    /**
-     * Lesser and quasi spirits share one set of textures, so quasi reuses the lesser registration
-     * rather than registering an identical eighteen-nineteenth particle type.
-     */
     private static Map<MagicSchool, RegistryObject<SimpleParticleType>> sharedWith(SpiritRank rank) {
         return rank == SpiritRank.QUASI ? BY_TIER.get(SpiritRank.LESSER) : null;
     }
@@ -50,10 +46,6 @@ public final class ModParticles {
         };
     }
 
-    /**
-     * A null rank means a named spirit, which has no grade of its own -- it takes the greater
-     * sprite, being above every graded tier.
-     */
     public static SimpleParticleType get(SpiritRank rank, MagicSchool school) {
         return BY_TIER.get(rank == null ? SpiritRank.GREAT : rank).get(school).get();
     }

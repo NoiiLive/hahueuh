@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** S2C: the unbound spirits the player may bind, in the order the screen should list them. */
 public class SpiritBindMenuPacket {
 
     private final List<String> entries;

@@ -28,7 +28,6 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 minecraft.accessTransformers.file rootProject.file('src/main/resources/META-INF/accesstransformer.cfg')
 
-// Default run configurations.
 runs {
     configureEach {
         systemProperty 'forge.logging.markers', 'REGISTRIES'

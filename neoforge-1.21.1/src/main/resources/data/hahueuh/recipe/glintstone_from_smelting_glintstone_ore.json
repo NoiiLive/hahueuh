@@ -1,7 +1,7 @@
 {
   "type": "minecraft:smelting",
   "ingredient": { "item": "hahueuh:glintstone_ore" },
-  "result": "hahueuh:glintstone",
+  "result": { "id": "hahueuh:glintstone" },
   "experience": 1.0,
   "cookingtime": 200
 }

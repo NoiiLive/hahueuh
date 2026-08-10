@@ -22,17 +22,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/**
- * Puck, a named fire spirit who lives in an anchor rather than in the world.
- *
- * <p>Unlike {@link BeatriceEntity} he cannot simply exist: he is summoned out of a bound crystal and
- * dismissed back into it, and his mana only replenishes while he is inside. That is why his pool
- * lives on the anchor item ({@link SpiritAnchorData}) and not on this entity -- despawning him must
- * never destroy it.
- */
 public class PuckEntity extends TamableAnimal {
 
-    /** Ticks the body takes to condense in or melt away; the renderer fades alpha across it. */
     public static final int FADE_TICKS = 10;
 
     private static final EntityDataAccessor<Boolean> DATA_DISSOLVING =
@@ -44,7 +35,6 @@ public class PuckEntity extends TamableAnimal {
         return this.entityData.get(DATA_DISSOLVING);
     }
 
-    /** Starts the melt; the entity removes itself once the fade has played out. */
     public void beginDissolve() {
         if (isDissolving()) return;
         this.entityData.set(DATA_DISSOLVING, true);
@@ -65,10 +55,7 @@ public class PuckEntity extends TamableAnimal {
 
     public PuckEntity(EntityType<? extends PuckEntity> type, Level level) {
         super(type, level);
-        // A wider turn allowance stops him arcing lazily past his target and having to come back.
         this.moveControl = new FlyingMoveControl(this, 40, true);
-        // He hovers rather than falls. Without this he sank the moment the follow goal released him,
-        // drifted out of range, flew back up, and repeated -- a constant bobbing loop.
         this.setNoGravity(true);
         this.setPersistenceRequired();
     }
@@ -77,8 +64,6 @@ public class PuckEntity extends TamableAnimal {
         return TamableAnimal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, NamedSpirit.PUCK.baseHealth)
                 .add(Attributes.MOVEMENT_SPEED, 0.35)
-                // FlyingMoveControl scales its step by FLYING_SPEED, so this is what actually decides how
-                // fast he crosses ground -- 0.5 left him barely able to keep up with a walking player.
                 .add(Attributes.FLYING_SPEED, 1.4)
                 .add(Attributes.FOLLOW_RANGE, 32.0);
     }
@@ -119,15 +104,12 @@ builder.define(DATA_DISSOLVING, false);
         super.tick();
         if (isDissolving()) {
             dissolveTicks++;
-            // Removal waits for the fade to finish, otherwise there is nothing left to fade out.
             if (!this.level().isClientSide && dissolveTicks >= FADE_TICKS) {
                 this.discard();
                 return;
             }
         }
         if (!this.level().isClientSide) {
-            // Parrot-like: he prefers the air, and only reads as walking when actually stood on
-            // something. onGround alone flickers while he skims, so require no upward motion too.
             setFlyingPose(!this.onGround() || this.getDeltaMovement().y > 0.01);
         } else {
             updateAnimations();
@@ -159,7 +141,6 @@ builder.define(DATA_DISSOLVING, false);
         }
     }
 
-    /** Right-clicking Puck sends him home, with or without his anchor in hand. */
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (this.level().isClientSide) {

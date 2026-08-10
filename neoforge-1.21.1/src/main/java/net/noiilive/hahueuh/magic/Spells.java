@@ -49,6 +49,7 @@ public final class Spells {
     public static final ResourceLocation DOOR_CROSSING = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "door_crossing");
     public static final ResourceLocation EMM = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "emm");
     public static final ResourceLocation EMT = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "emt");
+    public static final ResourceLocation SPIRIT_COMMUNE = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spirit_commune");
 
     private static final int SHAMAK_CLOUD_EXPAND_TICKS = 24;
     private static final double UL_SHAMAK_CAST_RANGE = 20.0;
@@ -64,8 +65,12 @@ public final class Spells {
 
     private Spells() {}
 
+    private static void registerYin(Spell spell) {
+        SpellRegistry.register(spell.school(net.noiilive.hahueuh.MagicSchool.YIN));
+    }
+
     public static void registerAll() {
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 SHAMAK,
                 ConfigMagicYin.SHAMAK_TOTAL_MANA,
                 ConfigMagicYin.SHAMAK_MANA_PER_TICK,
@@ -73,7 +78,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EL_SHAMAK,
                 ConfigMagicYin.EL_SHAMAK_TOTAL_MANA,
                 ConfigMagicYin.EL_SHAMAK_MANA_PER_TICK,
@@ -81,7 +86,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castElShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 UL_SHAMAK,
                 ConfigMagicYin.UL_SHAMAK_TOTAL_MANA,
                 ConfigMagicYin.UL_SHAMAK_MANA_PER_TICK,
@@ -89,7 +94,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castUlShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 AL_SHAMAK,
                 ConfigMagicYin.AL_SHAMAK_TOTAL_MANA,
                 ConfigMagicYin.AL_SHAMAK_MANA_PER_TICK,
@@ -97,7 +102,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castAlShamak));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 OL_SHAMAK,
                 ConfigMagicYin.OL_SHAMAK_TOTAL_MANA,
                 ConfigMagicYin.OL_SHAMAK_MANA_PER_TICK,
@@ -105,7 +110,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.OL_SHAMAK::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 MINYA,
                 ConfigMagicYin.MINYA_TOTAL_MANA,
                 ConfigMagicYin.MINYA_MANA_PER_TICK,
@@ -113,7 +118,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castMinya));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EL_MINYA,
                 ConfigMagicYin.EL_MINYA_TOTAL_MANA,
                 ConfigMagicYin.EL_MINYA_MANA_PER_TICK,
@@ -121,7 +126,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castElMinya));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 UL_MINYA,
                 ConfigMagicYin.UL_MINYA_TOTAL_MANA,
                 ConfigMagicYin.UL_MINYA_MANA_PER_TICK,
@@ -129,7 +134,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castUlMinya));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 MURAK,
                 ConfigMagicYin.MURAK_TOTAL_MANA,
                 ConfigMagicYin.MURAK_MANA_PER_TICK,
@@ -137,7 +142,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.MURAK::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 AL_KARUM,
                 ConfigMagicYin.AL_KARUM_TOTAL_MANA,
                 ConfigMagicYin.AL_KARUM_MANA_PER_TICK,
@@ -145,7 +150,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 Spells::castAlKarum));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 VITA,
                 ConfigMagicYin.VITA_TOTAL_MANA,
                 ConfigMagicYin.VITA_MANA_PER_TICK,
@@ -153,7 +158,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.VITA::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EL_VITA,
                 ConfigMagicYin.EL_VITA_TOTAL_MANA,
                 ConfigMagicYin.EL_VITA_MANA_PER_TICK,
@@ -161,7 +166,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.EL_VITA::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 TELEPORTATION,
                 ConfigMagicYin.TELEPORT_TOTAL_MANA,
                 ConfigMagicYin.TELEPORT_MANA_PER_TICK,
@@ -169,7 +174,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.TELEPORTATION::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 DOOR_CROSSING,
                 ConfigMagicYin.DOOR_CROSSING_TOTAL_MANA,
                 ConfigMagicYin.DOOR_CROSSING_MANA_PER_TICK,
@@ -177,7 +182,7 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.DOOR_CROSSING::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EMM,
                 ConfigMagicYin.EMM_TOTAL_MANA,
                 ConfigMagicYin.EMM_MANA_PER_TICK,
@@ -185,13 +190,22 @@ public final class Spells {
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.EMM::cast));
 
-        SpellRegistry.register(new Spell(
+        registerYin(new Spell(
                 EMT,
                 ConfigMagicYin.EMT_TOTAL_MANA,
                 ConfigMagicYin.EMT_MANA_PER_TICK,
                 ConfigMagicYin.EMT_COOLDOWN_SECONDS,
                 net.noiilive.hahueuh.MagicSchool.YIN::acquiredBy,
                 HahUeuh.EMT::cast));
+
+        SpellRegistry.register(new Spell(
+                SPIRIT_COMMUNE,
+                net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_MANA_COST,
+                net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_MANA_PER_TICK,
+                () -> net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_COOLDOWN_MINUTES.getAsInt() * 60,
+                player -> true,
+                net.noiilive.hahueuh.SpiritCommuneFlow::attempt)
+                .school(net.noiilive.hahueuh.MagicSchool.GENERAL));
     }
 
     private static void castUlMinya(ServerPlayer caster) {
@@ -310,9 +324,6 @@ public final class Spells {
         var target = caster.serverLevel().getEntity(targetId);
         if (target == null || !target.isAlive()) return;
 
-        // An Ol Shamak seal holds its victim's stats frozen and only the seal itself can lift them.
-        // Banishing a sealed entity and returning it left those effects applied with nothing left to
-        // undo them, so a sealed target is barred from Al Shamak entirely rather than half-handled.
         if (HahUeuh.OL_SHAMAK.isSealed(target)) {
             caster.displayClientMessage(net.minecraft.network.chat.Component.translatable(
                             "hahueuh.message.al_shamak_sealed")

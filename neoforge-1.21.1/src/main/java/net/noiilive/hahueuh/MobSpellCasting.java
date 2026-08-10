@@ -13,11 +13,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Mob-side mirror of {@link net.noiilive.hahueuh.magic.SpellCasting}. Mobs obey the same rules players
- * do — the cast charges over time at the gate's output, efficiency scales the mana cost, and being hit
- * mid-cast cancels it — but never accrue strain, since mobs have no gate health.
- */
 public final class MobSpellCasting {
 
     private static final int TICKS_PER_SECOND = 20;
@@ -45,7 +40,6 @@ public final class MobSpellCasting {
         return activeCasts.containsKey(mob.getUUID());
     }
 
-    /** Cancels an in-progress cast; mana already spent is not refunded, matching the player path. */
     public void cancel(Mob mob) {
         if (activeCasts.remove(mob.getUUID()) == null) return;
         mob.level().playSound(null, mob.blockPosition(), SoundEvents.FIRE_EXTINGUISH,
@@ -81,8 +75,6 @@ public final class MobSpellCasting {
 
         int output = MobMagic.output(mob);
         int manaPerTick = spell.manaPerTick();
-        // Same hard failure rule players face: a spell demanding far more per tick than the gate can
-        // push simply cannot be attempted.
         if ((double) manaPerTick / output >= ConfigMagic.CAST_FAIL_RATIO.get()) return false;
 
         int effectiveCost = effectiveManaCost(spell.totalMana(), MobMagic.efficiency(mob));
@@ -96,8 +88,6 @@ public final class MobSpellCasting {
             level.playSound(null, mob.blockPosition(), net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE,
                     SoundSource.HOSTILE, 0.7f, 0.6f);
         }
-        // Spirits chant like a player would. Ordinary magic-using mobs stay silent -- every zombie
-        // announcing itself would drown the chat.
         if (mob instanceof ContractedSpirit) SpellChant.broadcast(mob, spell.id());
         return true;
     }

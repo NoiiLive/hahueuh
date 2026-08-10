@@ -310,9 +310,16 @@ public final class ConfigMagic {
 
 
     public static final ModConfigSpec.IntValue SPIRIT_COMMUNE_MANA_COST = BUILDER
-            .comment("Mana spent on each Spirit Commune attempt, success or not. Default: 100.",
-                     "Range: 0 to 1000000.")
+            .comment("Total raw mana each Spirit Commune attempt costs, success or not (before Efficiency",
+                     "scaling). Spent through the normal casting system, so Od covers any shortfall.",
+                     "Default: 100. Range: 0 to 1000000.")
             .defineInRange("spiritCommuneManaCost", 100, 0, 1000000);
+
+    public static final ModConfigSpec.IntValue SPIRIT_COMMUNE_MANA_PER_TICK = BUILDER
+            .comment("Spirit Commune: mana-per-tick draw rate, compared against Gate Output to decide cast",
+                     "speed and strain (see castFailRatio in magic_main). Default: 3.",
+                     "Range: 1 to 100000000.")
+            .defineInRange("spiritCommuneManaPerTick", 3, 1, 100_000_000);
 
     public static final ModConfigSpec.DoubleValue SPIRIT_COMMUNE_OWNED_SCHOOL_CHANCE = BUILDER
             .comment("Percent chance the spirit that answers shares an element the caster already",
@@ -355,6 +362,45 @@ public final class ConfigMagic {
                      "every spell, but kept configurable so it can be tightened.",
                      "Default: 1500. Range: 0 to 1000000.")
             .defineInRange("spiritSpellCapGreat", 1500, 0, 1000000);
+
+    public static final ModConfigSpec.IntValue MAGIC_SPELL_CAP_NOVICE = BUILDER
+            .comment("Highest total mana cost of a spell a player may cast from their OWN gate while their",
+                     "Magic stat is below magicSpellLevelAdept. Spells past this ceiling can still be cast if",
+                     "a contracted spirit of that school is strong enough to carry them.",
+                     "Default: 250. Range: 0 to 1000000.")
+            .defineInRange("magicSpellCapNovice", 250, 0, 1000000);
+
+    public static final ModConfigSpec.IntValue MAGIC_SPELL_CAP_ADEPT = BUILDER
+            .comment("Native spell cost ceiling from magicSpellLevelAdept upward. Default: 500.",
+                     "Range: 0 to 1000000.")
+            .defineInRange("magicSpellCapAdept", 500, 0, 1000000);
+
+    public static final ModConfigSpec.IntValue MAGIC_SPELL_CAP_EXPERT = BUILDER
+            .comment("Native spell cost ceiling from magicSpellLevelExpert upward. Default: 750.",
+                     "Range: 0 to 1000000.")
+            .defineInRange("magicSpellCapExpert", 750, 0, 1000000);
+
+    public static final ModConfigSpec.IntValue MAGIC_SPELL_CAP_MASTER = BUILDER
+            .comment("Native spell cost ceiling from magicSpellLevelMaster upward. Default: 1500.",
+                     "Range: 0 to 1000000.")
+            .defineInRange("magicSpellCapMaster", 1500, 0, 1000000);
+
+    public static final ModConfigSpec.IntValue MAGIC_SPELL_LEVEL_ADEPT = BUILDER
+            .comment("Magic stat level at which the native spell ceiling rises to magicSpellCapAdept.",
+                     "A stat's level cap is its Capacity times statCapPerCapacity, so a low Capacity roll can",
+                     "put the higher bands permanently out of reach and leave spirits as the only way up.",
+                     "Default: 15. Range: 1 to 10000.")
+            .defineInRange("magicSpellLevelAdept", 15, 1, 10000);
+
+    public static final ModConfigSpec.IntValue MAGIC_SPELL_LEVEL_EXPERT = BUILDER
+            .comment("Magic stat level at which the native spell ceiling rises to magicSpellCapExpert.",
+                     "Default: 40. Range: 1 to 10000.")
+            .defineInRange("magicSpellLevelExpert", 40, 1, 10000);
+
+    public static final ModConfigSpec.IntValue MAGIC_SPELL_LEVEL_MASTER = BUILDER
+            .comment("Magic stat level at which the native spell ceiling rises to magicSpellCapMaster.",
+                     "Default: 80. Range: 1 to 10000.")
+            .defineInRange("magicSpellLevelMaster", 80, 1, 10000);
 
     public static final ModConfigSpec.IntValue SPIRIT_LEVEL_MAX = BUILDER
             .comment("Highest level a spirit can reach. Default: 100. Range: 1 to 10000.")

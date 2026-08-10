@@ -9,20 +9,12 @@ import net.noiilive.hahueuh.HahUeuh;
 
 import java.util.List;
 
-/**
- * Picks which contracted-but-unbound spirit to seal into an anchor.
- *
- * <p>Every part is a texture, not a code-drawn primitive, so the look can be changed by editing the
- * PNGs alone: spirit_bind_background, spirit_bind_row, spirit_bind_scroll.
- */
 public final class SpiritBindScreen extends Screen {
 
     private static ResourceLocation tex(String name) {
         return new ResourceLocation(HahUeuh.MODID, "textures/gui/" + name + ".png");
     }
 
-    // Placeholder art sized to the layout constants below. To restyle the menu, replace the PNGs --
-    // nothing here needs editing so long as the dimensions stay the same.
     private static final ResourceLocation BACKGROUND = tex("spirit_bind_background");
     private static final ResourceLocation ROW = tex("spirit_bind_row");
     private static final ResourceLocation SCROLL = tex("spirit_bind_scroll");
@@ -57,8 +49,6 @@ public final class SpiritBindScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // NOT Screen.renderBackground: on 1.21 that applies the vanilla menu blur, which 1.20.1 does
-        // not, so the two trees looked different. An explicit dim keeps them identical.
         graphics.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
 
         int x = panelX();
@@ -84,7 +74,6 @@ public final class SpiritBindScreen extends Screen {
         }
 
         if (maxScroll() > 0) {
-            // Thumb height tracks how much of the list is on screen, so a long list reads as long.
             int trackTop = listTop;
             int trackH = VISIBLE_ROWS * ROW_HEIGHT;
             int thumbH = Math.max(8, trackH * VISIBLE_ROWS / entries.size());

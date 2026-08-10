@@ -3,7 +3,6 @@ package net.noiilive.hahueuh;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
-/** Puts the bound spirit's exact figures on the anchor itself, since that is now where it lives. */
 public final class SpiritAnchorTooltip {
 
     @net.minecraftforge.eventbus.api.SubscribeEvent

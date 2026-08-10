@@ -60,10 +60,25 @@ public final class ConfigPlayer {
             .defineInRange("statProficiencyMax", 10, 1, 1000);
 
     public static final ForgeConfigSpec.IntValue STAT_CAPACITY_MAX = BUILDER
-            .comment("Player stats: upper bound of the Capacity roll each stat gets at creation. Capacity sets",
-                     "the level you start that stat at and, via statCapPerCapacity, the level it caps out at.",
+            .comment("Player stats: upper bound of the Capacity roll each stat gets at creation. Capacity sets,",
+                     "via statCapPerCapacity, the level that stat caps out at.",
                      "Rolls 1 to this value inclusive. Default: 10. Range: 1 to 1000.")
             .defineInRange("statCapacityMax", 10, 1, 1000);
+
+    public static final ForgeConfigSpec.DoubleValue STAT_BASE_LEVEL_MIN_MULTIPLIER = BUILDER
+            .comment("Player stats: lowest multiple of Proficiency a stat can START at. The starting level is",
+                     "Proficiency times a fresh roll between this and statBaseLevelMaxMultiplier, so a lucky",
+                     "roll opens with a head start. Always clamped to the stat's Capacity cap afterwards, so a",
+                     "poor Capacity roll still caps a high starting level down.",
+                     "Default: 1.0. Range: 0.0 to 100.0.")
+            .defineInRange("statBaseLevelMinMultiplier", 1.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue STAT_BASE_LEVEL_MAX_MULTIPLIER = BUILDER
+            .comment("Player stats: highest multiple of Proficiency a stat can START at. With the default 2.0",
+                     "and a maximum Proficiency roll of 10, the luckiest opening level is 20.",
+                     "Values below statBaseLevelMinMultiplier are treated as equal to it.",
+                     "Default: 2.0. Range: 0.0 to 100.0.")
+            .defineInRange("statBaseLevelMaxMultiplier", 2.0, 0.0, 100.0);
 
     public static final ForgeConfigSpec.IntValue STAT_PROGRESS_PER_LEVEL = BUILDER
             .comment("Player stats: how much progress a stat needs to gain a level. The bar in the Book of Life",

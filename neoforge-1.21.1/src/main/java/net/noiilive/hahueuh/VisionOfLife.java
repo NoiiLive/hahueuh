@@ -238,7 +238,6 @@ public final class VisionOfLife {
         PacketDistributor.sendToPlayer(player, payload);
     }
 
-    /** Vision of Life also reads mana, so magic-using mobs can be spotted at a glance. */
     private void sendManaReadings(ServerPlayer viewer, List<LivingEntity> nearby) {
         List<Integer> ids = new ArrayList<>();
         List<Integer> current = new ArrayList<>();
@@ -258,7 +257,6 @@ public final class VisionOfLife {
                 new net.noiilive.hahueuh.network.VisionOfLifeManaPayload(ids, current, max));
     }
 
-    /** Anything with a live gate reads as a mana bearer: magic-user mobs, and players whose gate is not destroyed. */
     static boolean isManaBearer(LivingEntity e) {
         if (e instanceof net.minecraft.world.entity.Mob mob && MobMagic.isMagicUser(mob)) return true;
         if (!(e instanceof Player p)) return false;

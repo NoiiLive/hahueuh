@@ -112,11 +112,6 @@ public final class ManaOdBarHud {
         return tex("spirit_" + school.id);
     }
 
-    /**
-     * One orb per element the player actually holds a contract for, packed from the left in display
-     * order so there is never a gap. Each orb fills bottom-up with that element's collective spirit
-     * pool, which is what makes "my spirits are topped up" readable at a glance.
-     */
     private static void renderSpiritOrbs(GuiGraphics graphics, LocalPlayer player, int panelX, int panelY) {
         net.minecraft.world.entity.player.Player owner = player;
         if (owner == null) return;

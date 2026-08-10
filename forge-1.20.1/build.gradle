@@ -13,7 +13,6 @@ base {
     archivesName = mod_id
 }
 
-// Mojang ships Java 17 to end users in 1.18+, so this mod should target Java 17.
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
@@ -65,17 +64,11 @@ mixin {
 }
 
 repositories {
-    maven {
-        url "https://cursemaven.com"
-        content { includeGroup "curse.maven" }
-    }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
-    compileOnly fg.deobf("curse.maven:create-328085:7178761")
-    runtimeOnly fg.deobf("curse.maven:create-328085:7178761")
 }
 
 tasks.named('processResources', ProcessResources).configure {

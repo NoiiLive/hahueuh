@@ -7,10 +7,6 @@ import net.noiilive.hahueuh.SpiritBinding;
 
 import java.util.function.Supplier;
 
-/**
- * C2S: the Anchor Spirit skill was activated. Carries nothing -- the server decides what the player
- * may bind, so a request is all the client is trusted to send.
- */
 public class SpiritBindOpenPacket {
 
     public SpiritBindOpenPacket() {

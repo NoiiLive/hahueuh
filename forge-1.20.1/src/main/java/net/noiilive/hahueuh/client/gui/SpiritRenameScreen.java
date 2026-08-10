@@ -13,12 +13,6 @@ import net.noiilive.hahueuh.HahUeuh;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Renames a contracted spirit: pick one from the list, type a name, Save or Clear.
- *
- * <p>The client only ever sends back the INDEX of the entry it was offered plus the text, so it
- * cannot rename a spirit the player does not hold.
- */
 public class SpiritRenameScreen extends Screen {
 
     private static ResourceLocation tex(String name) {
@@ -30,10 +24,6 @@ public class SpiritRenameScreen extends Screen {
     private static final ResourceLocation SCROLL = tex("spirit_bind_scroll");
     private static final ResourceLocation BUTTON = tex("spirit_button");
 
-    /**
-     * A button drawn from our own placeholder sheet rather than the vanilla widget atlas, so the
-     * screen restyles by replacing spirit_button.png (76x40: idle on top, hovered beneath).
-     */
     private class SkinnedButton extends Button {
         SkinnedButton(int x, int y, int w, int h, Component label, OnPress onPress) {
             super(x, y, w, h, label, onPress, DEFAULT_NARRATION);
@@ -102,7 +92,6 @@ public class SpiritRenameScreen extends Screen {
                 Component.translatable("hahueuh.gui.clear"), b -> send("")));
     }
 
-    /** An empty name clears back to the generic form, which is what Clear sends. */
     private void send(String name) {
         if (selected < 0 || selected >= entries.size()) return;
         net.noiilive.hahueuh.network.ModNetworking.CHANNEL.sendToServer(
@@ -142,8 +131,6 @@ public class SpiritRenameScreen extends Screen {
                     0f, 0f, SCROLL_W, thumbH, SCROLL_W, thumbH);
         }
 
-        // NOT super.render: Screen.render repaints the menu backdrop over the panel we just drew.
-        // Render the widgets ourselves instead.
         for (net.minecraft.client.gui.components.Renderable widget : this.renderables) {
             widget.render(graphics, mouseX, mouseY, partialTick);
         }
@@ -153,7 +140,6 @@ public class SpiritRenameScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && hovered >= 0) {
             selected = hovered;
-            // Seed the field with the current name so editing beats retyping.
             this.field.setValue(entries.get(selected).getString());
             Minecraft.getInstance().getSoundManager().play(
                     net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(

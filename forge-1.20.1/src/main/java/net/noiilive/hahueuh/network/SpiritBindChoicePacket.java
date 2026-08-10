@@ -7,7 +7,6 @@ import net.noiilive.hahueuh.SpiritBinding;
 
 import java.util.function.Supplier;
 
-/** C2S: which entry of the menu the player picked. Re-validated server-side before binding. */
 public class SpiritBindChoicePacket {
 
     private final int index;

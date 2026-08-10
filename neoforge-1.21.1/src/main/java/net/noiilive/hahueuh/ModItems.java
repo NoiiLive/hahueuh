@@ -31,7 +31,6 @@ public final class ModItems {
             "book_of_wisdom", BookOfWisdomCopyItem::new,
             new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
-    /** The only thing a spirit may be anchored to. */
     public static final DeferredItem<net.minecraft.world.item.BlockItem> GLINTSTONE_ORE_ITEM =
             ITEMS.registerSimpleBlockItem("glintstone_ore", ModBlocks.GLINTSTONE_ORE);
 

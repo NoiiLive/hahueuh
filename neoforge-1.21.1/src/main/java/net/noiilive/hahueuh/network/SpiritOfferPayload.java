@@ -7,10 +7,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.noiilive.hahueuh.HahUeuh;
 
-/**
- * S2C: a spirit answered. School and rank travel as ordinals so the client can build the
- * "Lesser Fire Spirit" descriptor in its OWN language rather than receiving a pre-rendered string.
- */
 public record SpiritOfferPayload(String spiritName, int school, int rank) implements CustomPacketPayload {
 
     public static final Type<SpiritOfferPayload> TYPE =

@@ -7,7 +7,7 @@ import java.util.List;
 
 public final class SpiritContracts {
 
-    public static final int SLOTS = MagicSchool.values().length * SpiritRank.values().length;
+    public static final int SLOTS = MagicSchool.ELEMENTS.length * SpiritRank.values().length;
 
     private SpiritContracts() {}
 
@@ -67,7 +67,7 @@ public final class SpiritContracts {
             }
         }
         int[] safe = normalize(counts);
-        for (MagicSchool school : MagicSchool.values()) {
+        for (MagicSchool school : MagicSchool.ELEMENTS) {
             for (SpiritRank rank : SpiritRank.values()) {
                 int amount = safe[index(school, rank)];
                 if (amount <= 0) continue;

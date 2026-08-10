@@ -6,25 +6,16 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Seeking out a spirit to contract.
- *
- * <p>Affinity is judged as a PERCENTAGE of the configured cap rather than by its raw value, so
- * changing the cap rescales everyone instead of silently making spirits rarer. The bands are
- * deliberately harsh at the bottom: without affinity a player essentially cannot contract at all.
- */
 public final class SpiritCommune {
 
     private SpiritCommune() {
     }
 
-    /** 0..1. The number itself is hidden from players; only this ratio ever matters. */
     public static double affinityRatio(ServerPlayer player) {
         int max = Math.max(1, ConfigMagic.SPIRIT_AFFINITY_MAX.getAsInt());
         return Math.min(1.0, SpiritAffinity.get(player) / (double) max);
     }
 
-    /** Base success chance from affinity alone, before the chunk modifies it. */
     public static double baseChance(double ratio) {
         if (ratio >= 0.8) {
             double lo = ConfigMagic.SPIRIT_COMMUNE_HIGH_MIN.get();
@@ -43,11 +34,6 @@ public final class SpiritCommune {
         return from + (to - from) * Math.max(0.0, Math.min(1.0, t));
     }
 
-    /**
-     * Chunk conditions. Miasma poisons the air spirits live in and a drained chunk has little of
-     * them left, so either drags the chance down hard -- this is what the "no spirits answered"
-     * flavour is really describing.
-     */
     public static double chunkModifier(ServerPlayer player) {
         LevelChunk chunk = player.level().getChunkAt(player.blockPosition());
         double modifier = 1.0;
@@ -65,7 +51,6 @@ public final class SpiritCommune {
         return baseChance(affinityRatio(player)) * chunkModifier(player);
     }
 
-    /** Picks which grade answered. High affinity leans the weights toward the rarer ranks. */
     public static SpiritRank rollRank(ServerPlayer player) {
         double ratio = affinityRatio(player);
         List<SpiritRank> ranks = new ArrayList<>();
@@ -93,25 +78,18 @@ public final class SpiritCommune {
         weights.add(weight);
     }
 
-    /**
-     * Spirits are drawn to a gate they recognise, so the answer is nearly always an element the
-     * caster already commands. A player with no magic at all falls through to a free pick, since
-     * otherwise they could never begin.
-     */
     public static MagicSchool rollSchool(ServerPlayer player) {
         List<MagicSchool> owned = new ArrayList<>();
-        for (MagicSchool school : MagicSchool.values()) {
+        for (MagicSchool school : MagicSchool.ELEMENTS) {
             if (school.acquiredBy(player)) owned.add(school);
         }
-        MagicSchool[] all = MagicSchool.values();
+        MagicSchool[] all = MagicSchool.ELEMENTS;
         if (owned.isEmpty()) return all[player.getRandom().nextInt(all.length)];
 
         double chance = ConfigMagic.SPIRIT_COMMUNE_OWNED_SCHOOL_CHANCE.get();
         if (player.getRandom().nextDouble() * 100.0 < chance) {
             return owned.get(player.getRandom().nextInt(owned.size()));
         }
-        // The rare outsider: pick from the schools they do NOT hold, so the 10%% is genuinely foreign
-        // rather than mostly landing back on something they already had.
         List<MagicSchool> foreign = new ArrayList<>();
         for (MagicSchool school : all) {
             if (!owned.contains(school)) foreign.add(school);

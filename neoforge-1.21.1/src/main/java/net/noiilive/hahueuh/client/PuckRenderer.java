@@ -21,10 +21,6 @@ public class PuckRenderer extends MobRenderer<PuckEntity, PuckModel> {
         return PuckModel.TEXTURE;
     }
 
-    /**
-     * Condenses in over the first few ticks of his life and melts away again once recalled, so the
-     * body reads as forming out of mana rather than blinking into place.
-     */
     private static float alphaFor(PuckEntity entity, float partialTick) {
         if (entity.isDissolving()) {
             float t = (entity.dissolveTicks() + partialTick) / PuckEntity.FADE_TICKS;
@@ -37,7 +33,6 @@ public class PuckRenderer extends MobRenderer<PuckEntity, PuckModel> {
     @Override
     protected RenderType getRenderType(PuckEntity entity, boolean bodyVisible,
                                        boolean translucent, boolean glowing) {
-        // Always the translucent type: the opaque one ignores alpha, so a fade would do nothing.
         return RenderType.entityTranslucent(getTextureLocation(entity));
     }
 

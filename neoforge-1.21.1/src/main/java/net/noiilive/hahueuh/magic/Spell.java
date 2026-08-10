@@ -27,14 +27,8 @@ public final class Spell {
         this.onComplete = onComplete;
     }
 
-    private net.noiilive.hahueuh.MagicSchool school = net.noiilive.hahueuh.MagicSchool.YIN;
+    private net.noiilive.hahueuh.MagicSchool school = net.noiilive.hahueuh.MagicSchool.GENERAL;
 
-    /**
-     * The school a spell belongs to. Every spell in the mod is currently yin, so that is the default
-     * and no registration has to state it; a spell of another school calls {@link #school} once at
-     * registration. This is what decides which contracted spirits may help fund a cast -- a spirit
-     * only lends power to its own element.
-     */
     public net.noiilive.hahueuh.MagicSchool school() { return school; }
 
     public Spell school(net.noiilive.hahueuh.MagicSchool value) {

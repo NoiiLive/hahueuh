@@ -10,10 +10,6 @@ public final class SpiritEffects {
     private SpiritEffects() {
     }
 
-    /**
-     * One mote per contracted spirit of the school, each drawn with its own rank's texture, so a
-     * player casting on five yin spirits visibly has five of them answering.
-     */
     public static void spawnCastParticles(ServerPlayer player, MagicSchool school) {
         if (!(player.level() instanceof ServerLevel level)) return;
         for (SpiritRank rank : SpiritRank.values()) {
@@ -25,7 +21,6 @@ public final class SpiritEffects {
         }
     }
 
-    /** Names the element that is answering, so the caster can tell whose mana is finishing the spell. */
     public static void announceAssist(ServerPlayer player, MagicSchool school) {
         player.displayClientMessage(Component.translatable("hahueuh.message.spirit_assist",
                         Component.translatable(school.translationKey))

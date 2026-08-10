@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** S2C: the spirits this player may rename, in the order the client must index into. */
 public class SpiritRenameListPacket {
 
     private final List<String> entries;

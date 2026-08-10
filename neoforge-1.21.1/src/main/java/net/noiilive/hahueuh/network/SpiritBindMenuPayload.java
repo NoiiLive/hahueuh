@@ -9,7 +9,6 @@ import net.noiilive.hahueuh.HahUeuh;
 
 import java.util.List;
 
-/** S2C: the unbound spirits the player may bind, in the order the screen should list them. */
 public record SpiritBindMenuPayload(List<String> entries) implements CustomPacketPayload {
 
     public static final Type<SpiritBindMenuPayload> TYPE =

@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.noiilive.hahueuh.HahUeuh;
 
-/** "[Spirit] would like to form a contract." with accept and decline. */
 public class SpiritOfferScreen extends Screen {
 
     private static ResourceLocation tex(String name) {
@@ -86,35 +85,25 @@ public class SpiritOfferScreen extends Screen {
         int y = top();
         graphics.blit(BACKGROUND, x, y, PANEL_W, PANEL_H, 0f, 0f, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
 
-        // Split so a long name plus descriptor cannot run past the panel: who it is, then what it
-        // wants.
         line(graphics, Component.translatable("hahueuh.message.spirit_offer_who", spiritName, descriptor),
                 x + PANEL_W / 2, y + 18);
         line(graphics, Component.translatable("hahueuh.message.spirit_offer_what"),
                 x + PANEL_W / 2, y + 32);
 
-        // NOT super.render: Screen.render repaints the menu backdrop over the panel.
         for (net.minecraft.client.gui.components.Renderable widget : this.renderables) {
             widget.render(graphics, mouseX, mouseY, partialTick);
         }
     }
 
-    /**
-     * Vanilla's built-in shadow is a fixed dark offset, which reads as a heavy black outline on a
-     * light panel. Drawn by hand instead: a pale shadow beneath dark text.
-     */
     private void line(GuiGraphics graphics, Component text, int centreX, int y) {
         int width = this.font.width(text);
-        int x = centreX - width / 2;
-        graphics.drawString(this.font, text, x + 1, y + 1, 0xFF8B8B8B, false);
-        graphics.drawString(this.font, text, x, y, 0xFF3F3F3F, false);
+        graphics.drawString(this.font, text, centreX - width / 2, y, 0xFF3F3F3F, false);
     }
 
     @Override
     protected void renderBlurredBackground(float partialTick) {
     }
 
-    /** Escape declines rather than leaving the offer dangling for the next Accept to claim. */
     @Override
     public void onClose() {
         if (!replied) reply(false);

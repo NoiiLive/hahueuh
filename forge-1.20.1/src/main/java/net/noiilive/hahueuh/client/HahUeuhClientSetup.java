@@ -98,10 +98,8 @@ public final class HahUeuhClientSetup {
     @SubscribeEvent
     public static void onRegisterParticleProviders(
             net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
-        // Every elemental spirit particle is a plain textured mote; the tier and element differ only
-        // by sprite, so one provider covers all of them.
         for (net.noiilive.hahueuh.SpiritRank rank : net.noiilive.hahueuh.SpiritRank.values()) {
-            for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.values()) {
+            for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.ELEMENTS) {
                 event.registerSpriteSet(net.noiilive.hahueuh.ModParticles.get(rank, school),
                         net.noiilive.hahueuh.client.SpiritParticle.Provider::new);
             }

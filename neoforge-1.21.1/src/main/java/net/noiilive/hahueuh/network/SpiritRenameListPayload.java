@@ -9,7 +9,6 @@ import net.noiilive.hahueuh.HahUeuh;
 
 import java.util.List;
 
-/** S2C: the spirits this player may rename, in the order the client must index into. */
 public record SpiritRenameListPayload(List<String> entries) implements CustomPacketPayload {
 
     public static final Type<SpiritRenameListPayload> TYPE =

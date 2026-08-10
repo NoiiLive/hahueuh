@@ -10,12 +10,6 @@ import net.minecraft.world.item.ItemStack;
 import net.noiilive.hahueuh.ModMenus;
 import net.noiilive.hahueuh.SpiritAnchor;
 
-/**
- * One slot for the Glintstone being bound, plus the player's inventory.
- *
- * <p>The anchor slot is backed by a transient {@link SimpleContainer}, so {@link #removed} MUST hand
- * its contents back -- otherwise closing the screen with a stone inside destroys it.
- */
 public class SpiritBindMenu extends AbstractContainerMenu {
 
     public static final int ANCHOR_SLOT = 0;
@@ -32,8 +26,6 @@ public class SpiritBindMenu extends AbstractContainerMenu {
         this.addSlot(new Slot(anchor, 0, 80, 109) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                // Only an unbound Glintstone: a bound one already holds a spirit, and letting it in
-                // would invite overwriting that spirit with another.
                 return SpiritAnchor.isValidAnchorItem(stack) && !SpiritAnchor.isAnchor(stack);
             }
 
@@ -85,7 +77,6 @@ public class SpiritBindMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        // Give the stone back rather than letting it vanish with the temporary container.
         this.clearContainer(player, anchor);
     }
 

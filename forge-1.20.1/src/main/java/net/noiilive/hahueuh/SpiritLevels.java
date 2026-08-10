@@ -2,11 +2,6 @@ package net.noiilive.hahueuh;
 
 import net.minecraft.util.RandomSource;
 
-/**
- * Spirits grow. They earn progress on the same terms a player's Magic Mastery does, and crossing a
- * grade threshold promotes them outright -- so a lesser spirit kept and used long enough becomes a
- * great one rather than staying a starter forever.
- */
 public final class SpiritLevels {
 
     private SpiritLevels() {
@@ -20,7 +15,6 @@ public final class SpiritLevels {
         return Math.max(1, ConfigPlayer.STAT_PROGRESS_PER_LEVEL.get());
     }
 
-    /** The lowest level of each grade; also the promotion thresholds. */
     public static int floorFor(SpiritRank rank) {
         return switch (rank) {
             case LESSER -> 1;
@@ -30,7 +24,6 @@ public final class SpiritLevels {
         };
     }
 
-    /** The grade a level belongs to, which is what drives promotion. */
     public static SpiritRank rankForLevel(int level) {
         if (level >= floorFor(SpiritRank.GREAT)) return SpiritRank.GREAT;
         if (level >= floorFor(SpiritRank.NORMAL)) return SpiritRank.NORMAL;
@@ -38,10 +31,6 @@ public final class SpiritLevels {
         return SpiritRank.LESSER;
     }
 
-    /**
-     * A starting level somewhere inside the grade's own band, so two lesser spirits are not identical
-     * and one may be noticeably closer to promotion than the other.
-     */
     public static int rollStartingLevel(SpiritRank rank, RandomSource random) {
         int floor = floorFor(rank);
         int ceiling = switch (rank) {
@@ -54,16 +43,11 @@ public final class SpiritLevels {
         return floor + random.nextInt(ceiling - floor + 1);
     }
 
-    /** Progress awarded for mana a spirit spent, on the player's Magic Mastery terms. */
     public static int progressForMana(int manaSpent) {
         if (manaSpent <= 0) return 0;
         return (int) Math.round(manaSpent / 100.0 * ConfigPlayer.STAT_XP_PER_100_MANA_CHARGED.get());
     }
 
-    /**
-     * Folds progress in, levelling and promoting as far as it carries. Returns the updated data; the
-     * caller writes it back to the stack.
-     */
     public static SpiritAnchorData award(net.minecraft.world.entity.player.Player owner,
                                         SpiritAnchorData data, int progress) {
         if (progress <= 0 || data.isNamed()) return data;
@@ -85,15 +69,11 @@ public final class SpiritLevels {
         }
 
         SpiritRank rank = rankForLevel(level);
-        // Promotion is derived from the level rather than stored separately, so the two can never
-        // disagree after a config change.
         SpiritAnchorData grown = data.withLevel(level, exp).withRank(rank);
 
         if (rank != startRank && !grown.renamed() && !grown.name().isEmpty()) {
-            // An unrenamed spirit grows its own name, so evolution is visible without opening a menu.
             grown = grown.withName(SpiritNames.extend(grown.name(), owner.getRandom()), false);
         }
-        // The ROSTER is authoritative -- the anchor only mirrors it, so progress survives unanchoring.
         writeBack(owner, grown);
         announce(owner, data, grown, startLevel, startRank);
         return grown;

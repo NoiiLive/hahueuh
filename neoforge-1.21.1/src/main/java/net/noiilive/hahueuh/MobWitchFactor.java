@@ -122,11 +122,6 @@ public final class MobWitchFactor {
         registerWandering(spawned);
     }
 
-    /**
-     * Echoes the witch factor spawn settings the server is ACTUALLY using, with the path of the file
-     * they came from. Config location has moved between versions, so an admin editing a stale copy
-     * sees no effect and has no way to tell -- this line makes the mismatch obvious at a glance.
-     */
     private void logSpawnSettings(Path configFile) {
         LOGGER.info("Witch factor spawn settings in effect (from {}): mobWitchFactorsEnabled={}, "
                         + "naturalSpawnEnabled={}, naturalSpawnChance={}%, skyOnly={}",
@@ -137,13 +132,6 @@ public final class MobWitchFactor {
                 ConfigMain.MOB_WITCH_FACTOR_NATURAL_SPAWN_SKY_ONLY.get());
     }
 
-    /**
-     * The authority a mob is currently acting under. Returns NONE while mobWitchFactorsEnabled is
-     * off, so switching the feature off also silences mobs that were ALREADY carrying one rather
-     * than merely stopping new assignments. The assignment stays on the mob and resumes if the
-     * config is turned back on, and mobs in unloaded chunks are covered for free -- a one-off sweep
-     * at startup could never reach them.
-     */
     public static WitchFactorAuthority authorityOf(net.minecraft.world.entity.Entity entity) {
         if (!ConfigMain.MOB_WITCH_FACTORS_ENABLED.get()) return WitchFactorAuthority.NONE;
         return entity.getData(ModAttachments.MOB_WITCH_FACTOR.get());

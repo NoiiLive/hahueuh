@@ -11,7 +11,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reads and writes the spirit bound to an anchor stack. */
 public final class SpiritAnchor {
 
     private static final String TAG = "HahUeuhSpirit";
@@ -19,10 +18,6 @@ public final class SpiritAnchor {
     private SpiritAnchor() {
     }
 
-    /**
-     * Glintstone alone. This was briefly a config list of vanilla crystals; making it a dedicated item
-     * means an anchor is always recognisable on sight and can never collide with ordinary loot.
-     */
     public static boolean isValidAnchorItem(ItemStack stack) {
         return !stack.isEmpty() && stack.is(ModItems.GLINTSTONE.get());
     }
@@ -35,8 +30,6 @@ public final class SpiritAnchor {
         CompoundTag tag = custom.copyTag().getCompound(TAG);
         if (tag.isEmpty()) return null;
         int mana = tag.getInt("Mana");
-        // Pre-level anchors read as level 0; floor them to their grade rather than level 1, or an old
-        // great spirit would demote itself the moment it earned any progress.
         int level = tag.getInt("Level");
         int exp = tag.getInt("Exp");
         boolean renamed = tag.getBoolean("Renamed");
@@ -81,7 +74,6 @@ public final class SpiritAnchor {
                 net.minecraft.world.item.component.CustomData.of(root));
     }
 
-    /** Strips whichever carried stone holds this spirit, if any. */
     public static void clearBound(Player player, java.util.UUID spiritId) {
         if (spiritId == null) return;
         for (ItemStack stack : player.getInventory().items) {
@@ -94,15 +86,12 @@ public final class SpiritAnchor {
         }
     }
 
-    /** Strips anchor data, turning the stone back into a plain Glintstone. */
     public static void clear(ItemStack stack) {
         net.minecraft.world.item.component.CustomData existing =
                 stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (existing == null) return;
         CompoundTag root = existing.copyTag();
         root.remove(TAG);
-        // An EMPTY component is still a component, and a stack carrying one will not stack with a
-        // plain one. Remove it outright once nothing else is using it.
         if (root.isEmpty()) {
             stack.remove(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         } else {
@@ -115,7 +104,6 @@ public final class SpiritAnchor {
         return read(stack) != null;
     }
 
-    /** Carried anchors matching a school and rank, which is how many motes a cast shows. */
     public static int carriedCount(Player player, MagicSchool school, SpiritRank rank) {
         int count = 0;
         for (ItemStack stack : carriedAnchors(player)) {
@@ -125,10 +113,6 @@ public final class SpiritAnchor {
         return count;
     }
 
-    /**
-     * Every anchor the player is carrying. Only these fund spells and feed the HUD -- a spirit left
-     * in a chest is out of reach, which is the whole point of tying spirits to a carried object.
-     */
     public static List<ItemStack> carriedAnchors(Player player) {
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack stack : player.getInventory().items) {
@@ -140,12 +124,6 @@ public final class SpiritAnchor {
         return out;
     }
 
-    /**
-     * Strips any anchor that duplicates a spirit already seen, keeping the first. A spirit is one
-     * entity, so two stones claiming it must never both pay out -- this is the last line of defence
-     * behind the anchored flag, and it also stops two otherwise-identical stones from stacking, since
-     * their spirit ids differ.
-     */
     public static void collapseDuplicates(Player player) {
         java.util.Set<java.util.UUID> seen = new java.util.HashSet<>();
         for (ItemStack stack : player.getInventory().items) {
@@ -162,10 +140,6 @@ public final class SpiritAnchor {
         if (!seen.add(data.spiritId())) clear(stack);
     }
 
-    /**
-     * A contract is personal: only the player who bound a spirit may draw on it. Handing the stone to
-     * someone else gives them an inert rock, since the spirit answers to its contractor alone.
-     */
     public static boolean usableBy(ItemStack stack, Player player) {
         SpiritAnchorData data = read(stack);
         return data != null && (data.owner() == null || data.owner().equals(player.getUUID()));

@@ -136,7 +136,7 @@ public final class HahUeuhAbilities {
         event.register(Authority.builder(MagicSchool.GENERAL_AUTHORITY)
                 .translationKey("hahueuh.authority.magic_general")
                 .build());
-        for (MagicSchool school : MagicSchool.values()) {
+        for (MagicSchool school : MagicSchool.ELEMENTS) {
             event.register(Authority.builder(school.authorityId)
                     .translationKey(school.translationKey)
                     .build());

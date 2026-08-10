@@ -15,8 +15,6 @@ public final class BookOfLifeStats {
     }
 
     public static int maxMana(PlayerData data) {
-        // Mana scales off lifespan directly, NOT off max Od -- the two pools are sized independently
-        // so Od can be the deeper reserve without dragging the mana pool up with it.
         int lifespan = Math.max(0, data.getLifespan());
         int base = lifespan * ConfigMagic.MANA_LIFESPAN_MULTIPLIER.get();
         return (int) Math.round(base * StatBonuses.manaCapacityMultiplier(data));

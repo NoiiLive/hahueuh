@@ -2301,14 +2301,7 @@ public class SnapshotManager {
             levelData.setRaining(snapshot.raining());
             levelData.setThundering(snapshot.thundering());
 
-            // dayTime is rewound above because it is the visible clock, but gameTime deliberately is
-            // NOT: it is a monotonic "ticks since world creation" counter that vanilla and every other
-            // mod schedules against. Winding it backwards stranded everything holding an absolute
-            // deadline -- vanilla LevelTicks entries, so repeating command blocks went dead until the
-            // clock climbed back to the moment of death, and the same for any mod keyed to game time.
 
-            // Cooldowns are stored as REMAINING and rebased to absolute deadlines here, so they must be
-            // restored after any clock change rather than before it.
             HahUeuh.FINGER_GRANT.restoreCooldownRemaining(snapshot.fingerGrantCooldownRemaining());
             HahUeuh.SPELL_CASTING.restoreCooldownRemaining(snapshot.spellCooldownRemaining());
 
@@ -2371,9 +2364,6 @@ public class SnapshotManager {
             }
 
             if (needsRestore && Files.exists(checkpointFile)) {
-                // One unwritable file must never abandon the whole rollback. Aborting here left the
-                // world half-restored and the players dead, which is far worse than skipping a file
-                // some other mod happens to be holding open.
                 try {
                     Files.createDirectories(currentFile.getParent());
                     Files.copy(checkpointFile, currentFile, StandardCopyOption.REPLACE_EXISTING);
@@ -2399,12 +2389,6 @@ public class SnapshotManager {
             ".db", ".db-wal", ".db-shm", ".mv.db", ".trace.db", ".lock"
     };
 
-    /**
-     * Databases another mod keeps open for the lifetime of the world -- Distant Horizons' LOD store
-     * being the one that surfaced this. Rolling one back is impossible and pointless: Windows refuses
-     * to overwrite a file with a live handle, and even where the OS allows it, restoring half of a
-     * running database corrupts it. The owning mod manages its own persistence, so leave it alone.
-     */
     private boolean isLiveForeignDatabase(Path relativePath) {
         String fileName = relativePath.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
         for (String suffix : LIVE_DATABASE_SUFFIXES) {

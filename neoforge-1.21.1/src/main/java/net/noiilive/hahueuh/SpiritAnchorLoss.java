@@ -4,13 +4,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Keeps a spirit's {@code anchored} flag honest when its crystal leaves the world.
- *
- * <p>The flag lives on the spirit so that dropping a stone cannot free it -- but that means a stone
- * lost to lava, the void, a cactus or a despawn would otherwise strand the spirit as permanently
- * anchored to nothing. Both halves are needed: the flag survives carelessness, this survives loss.
- */
 public final class SpiritAnchorLoss {
 
     @net.neoforged.bus.api.SubscribeEvent
@@ -18,11 +11,6 @@ public final class SpiritAnchorLoss {
         release(event.getEntity());
     }
 
-    /**
-     * Reconciles on pickup: if the stone claims a spirit that its owner no longer has marked as
-     * anchored, the data is stale (an unanchor happened while it lay on the ground) and is stripped
-     * so it cannot be used to smuggle a second copy back in.
-     */
     @net.neoforged.bus.api.SubscribeEvent
     public void onPickup(net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Pre event) {
         ItemStack stack = event.getItemEntity().getItem();
@@ -39,11 +27,6 @@ public final class SpiritAnchorLoss {
         SpiritAnchor.collapseDuplicates(player);
     }
 
-    /**
-     * Lava, cactus, the void and /kill all end an item entity with reason KILLED. Chunk unload and
-     * ordinary pickup use different reasons, so this cannot mistake a stone being put away for a
-     * stone being destroyed.
-     */
     @net.neoforged.bus.api.SubscribeEvent
     public void onItemLeaveLevel(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
         if (!(event.getEntity() instanceof ItemEntity item)) return;
@@ -51,7 +34,6 @@ public final class SpiritAnchorLoss {
         release(item);
     }
 
-    /** Frees the spirit an item entity was carrying, if any. */
     public static void release(ItemEntity item) {
         if (item == null) return;
         SpiritAnchorData data = SpiritAnchor.read(item.getItem());

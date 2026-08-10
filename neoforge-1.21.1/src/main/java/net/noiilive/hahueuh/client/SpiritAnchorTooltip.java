@@ -5,10 +5,6 @@ import net.minecraft.network.chat.Component;
 import net.noiilive.hahueuh.SpiritAnchor;
 import net.noiilive.hahueuh.SpiritAnchorData;
 
-/**
- * Spells out exactly what a bound anchor holds. The orb HUD only shows a school total, so without
- * this a player carrying several stones has no way to tell which one holds what.
- */
 @net.neoforged.fml.common.EventBusSubscriber(modid = net.noiilive.hahueuh.HahUeuh.MODID,
         value = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class SpiritAnchorTooltip {

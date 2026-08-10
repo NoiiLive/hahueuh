@@ -17,7 +17,6 @@ import net.noiilive.hahueuh.client.animation.PuckAnimations;
 
 public class PuckModel extends HierarchicalModel<PuckEntity> {
 
-    /** Set by the renderer each frame so the body can condense in and melt away. */
     public float puckAlpha = 1.0f;
 
     @Override
@@ -113,8 +112,6 @@ public class PuckModel extends HierarchicalModel<PuckEntity> {
         this.head.yRot = netHeadYaw * ((float) Math.PI / 180F);
         this.head.xRot = headPitch * ((float) Math.PI / 180F);
 
-        // Flying and walking are mutually exclusive states, and each has its own idle, so exactly one
-        // pair is ever driven. Blending them would fight the keyframes rather than layer with them.
         if (entity.isFlyingPose()) {
             this.animate(entity.idleFlyAnimation, PuckAnimations.idle_fly, ageInTicks);
             this.animate(entity.flyingAnimation, PuckAnimations.flying, ageInTicks);

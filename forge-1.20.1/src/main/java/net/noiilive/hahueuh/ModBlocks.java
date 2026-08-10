@@ -16,8 +16,6 @@ public final class ModBlocks {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, HahUeuh.MODID);
 
-    // Emerald ore in every respect but the biome restriction: same strength, same tool tier, same
-    // vein size and height band, so it reads as a familiar find rather than a new rule to learn.
     public static final RegistryObject<net.minecraft.world.level.block.Block> GLINTSTONE_ORE =
             BLOCKS.register("glintstone_ore",
                     () -> new net.minecraft.world.level.block.DropExperienceBlock(

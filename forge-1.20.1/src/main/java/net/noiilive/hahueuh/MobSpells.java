@@ -17,10 +17,6 @@ import net.noiilive.hahueuh.magic.Spells;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Mob-castable spells and their effects. Deliberately a closed list: mobs may never cast Al Shamak,
- * Ol Shamak, Murak, Teleportation, Door Crossing, EMM or EMT.
- */
 public final class MobSpells {
 
     private static final int CLOUD_EXPAND_TICKS = 24;
@@ -103,8 +99,6 @@ public final class MobSpells {
         double r2 = radius * radius;
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != caster && e.isAlive() && e.distanceToSqr(center) <= r2)) {
-            // Area effects are deliberately indiscriminate: a contractor standing in their own spirit's
-            // cloud is expected to get caught by it.
             if (victim instanceof net.minecraft.world.entity.player.Player p && p.isCreative()) continue;
             victim.addEffect(new MobEffectInstance(effect, effectTicks, 0, false, true, true));
             if (victim instanceof Mob other) MobTargetUtil.clearTarget(other);
