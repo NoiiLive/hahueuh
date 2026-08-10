@@ -580,6 +580,7 @@
   "hahueuh.spirit.rank.great": "Mayor",
   "hahueuh.spirit.named.puck": "Puck",
   "hahueuh.spirit.named.beatrice": "Beatrice",
+  "hahueuh.command.spirit_entry": "%s (%s)",
   "hahueuh.command.spirit_get": "Espíritus contratados de %s: %s",
   "hahueuh.command.spirit_none": "%s no tiene espíritus contratados.",
   "hahueuh.command.spirit_added": "Se contrató %s con %s.",

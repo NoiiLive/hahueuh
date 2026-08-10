@@ -73,9 +73,11 @@ public final class HandTracker {
             getParentModel().translateToHand(arm, poseStack);
             poseStack.translate(arm == HumanoidArm.RIGHT ? -1.0 / 16.0 : 1.0 / 16.0, 10.0 / 16.0, -4.75 / 16.0);
             Matrix4f pose = poseStack.last().pose();
+            org.joml.Vector3f offset = new org.joml.Vector3f(pose.m30(), pose.m31(), pose.m32());
+            com.mojang.blaze3d.systems.RenderSystem.getInverseViewRotationMatrix().transform(offset);
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             HANDS.put(player.getUUID(),
-                    new Vec3(cam.x + pose.m30(), cam.y + pose.m31(), cam.z + pose.m32()));
+                    new Vec3(cam.x + offset.x, cam.y + offset.y, cam.z + offset.z));
             poseStack.popPose();
         }
     }

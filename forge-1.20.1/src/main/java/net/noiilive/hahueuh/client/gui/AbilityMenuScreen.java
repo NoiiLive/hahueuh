@@ -94,7 +94,7 @@ public final class AbilityMenuScreen extends BookPageScreen {
         if (player != null) {
             PlayerData data = ClientPlayerData.of(player);
             for (MagicSchool school : MagicSchool.ELEMENTS) {
-                if (!school.acquiredNatively(data) && school.grantedBySpirit(data)) {
+                if (school.grantedBySpirit(data)) {
                     AuthorityRegistry.get(school.authorityId).ifPresent(list::add);
                 }
             }

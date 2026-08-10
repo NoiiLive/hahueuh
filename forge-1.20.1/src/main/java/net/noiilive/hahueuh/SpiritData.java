@@ -34,6 +34,9 @@ public final class SpiritData {
         tag.put(KEY, SpiritRoster.save(records));
         tag.putBoolean(MIGRATED, true);
         net.noiilive.hahueuh.capability.PlayerData.get(player).setSpiritRoster(tag);
+        if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+            net.noiilive.hahueuh.capability.PlayerDataEvents.sync(server);
+        }
     }
 
     public static void update(Player player, SpiritRecord updated) {

@@ -75,7 +75,7 @@ public final class SkillsScreen extends BookPageScreen {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (player != null) {
             for (net.noiilive.hahueuh.MagicSchool school : net.noiilive.hahueuh.MagicSchool.ELEMENTS) {
-                if (!school.acquiredNatively(player) && school.grantedBySpirit(player)) {
+                if (school.grantedBySpirit(player)) {
                     AuthorityRegistry.get(school.authorityId).ifPresent(list::add);
                 }
             }

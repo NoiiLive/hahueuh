@@ -580,6 +580,7 @@
   "hahueuh.spirit.rank.great": "Великий",
   "hahueuh.spirit.named.puck": "Пак",
   "hahueuh.spirit.named.beatrice": "Беатрис",
+  "hahueuh.command.spirit_entry": "%s (%s)",
   "hahueuh.command.spirit_get": "Духи по контракту %s: %s",
   "hahueuh.command.spirit_none": "У %s нет духов по контракту.",
   "hahueuh.command.spirit_added": "%s заключил контракт с %s.",

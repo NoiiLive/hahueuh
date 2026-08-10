@@ -588,6 +588,7 @@
   "hahueuh.spirit.rank.great": "大",
   "hahueuh.spirit.named.puck": "パック",
   "hahueuh.spirit.named.beatrice": "ベアトリス",
+  "hahueuh.command.spirit_entry": "%s (%s)",
   "hahueuh.command.spirit_get": "%sの契約精霊: %s",
   "hahueuh.command.spirit_none": "%sは精霊と契約していない。",
   "hahueuh.command.spirit_added": "%sを%sと契約させた。",

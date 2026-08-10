@@ -237,6 +237,9 @@ public class PlayerData {
     }
 
     public static PlayerData get(Player player) {
+        if (player.level().isClientSide) {
+            return net.noiilive.hahueuh.network.ClientPlayerData.of(player);
+        }
         PlayerData capability = player.getCapability(ModCapabilities.PLAYER_DATA).orElse(null);
         if (capability != null) return capability;
 

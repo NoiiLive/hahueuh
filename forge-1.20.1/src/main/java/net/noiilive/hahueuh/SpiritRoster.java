@@ -91,6 +91,26 @@ public final class SpiritRoster {
         return best;
     }
 
+    public static List<net.minecraft.network.chat.Component> describe(List<SpiritRecord> records, int namedMask) {
+        List<net.minecraft.network.chat.Component> list = new ArrayList<>();
+        for (NamedSpirit spirit : NamedSpirit.values()) {
+            if (SpiritContracts.hasNamed(namedMask, spirit)) {
+                list.add(net.minecraft.network.chat.Component.translatable(spirit.translationKey));
+            }
+        }
+        for (MagicSchool school : SpiritOrbOrder.DISPLAY_ORDER) {
+            for (SpiritRank rank : SpiritRank.values()) {
+                for (SpiritRecord record : records) {
+                    if (record.school() != school || record.rank() != rank) continue;
+                    list.add(net.minecraft.network.chat.Component.translatable(
+                            "hahueuh.command.spirit_entry", record.displayName(),
+                            SpiritContracts.elementalName(school, rank)));
+                }
+            }
+        }
+        return list;
+    }
+
     public static boolean hasSchool(List<SpiritRecord> records, MagicSchool school) {
         for (SpiritRecord record : records) {
             if (record.school() == school) return true;

@@ -588,6 +588,7 @@
   "hahueuh.spirit.rank.great": "Majeur",
   "hahueuh.spirit.named.puck": "Puck",
   "hahueuh.spirit.named.beatrice": "Béatrice",
+  "hahueuh.command.spirit_entry": "%s (%s)",
   "hahueuh.command.spirit_get": "Esprits contractés de %s : %s",
   "hahueuh.command.spirit_none": "%s n'a aucun esprit contracté.",
   "hahueuh.command.spirit_added": "%s a été lié à %s.",

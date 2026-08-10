@@ -130,16 +130,16 @@ public class RezeroCommand {
                                                         .then(Commands.argument("amount", IntegerArgumentType.integer(0))
                                                                 .executes(RezeroCommand::runSetGreedCompat)))))))
                 .then(buildSpiritCommand())
-                .then(Commands.literal("cooldown")
+                .then(Commands.literal("skill")
                         .requires(source -> source.hasPermission(2))
-                        .then(Commands.argument("player", EntityArgument.player())
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(RezeroCommand::runSetCooldownsEnabled))))
-                .then(Commands.literal("manacost")
-                        .requires(source -> source.hasPermission(2))
-                        .then(Commands.argument("player", EntityArgument.player())
-                                .then(Commands.argument("value", BoolArgumentType.bool())
-                                        .executes(RezeroCommand::runSetManaCostEnabled))))
+                        .then(Commands.literal("cooldown")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("value", BoolArgumentType.bool())
+                                                .executes(RezeroCommand::runSetCooldownsEnabled))))
+                        .then(Commands.literal("manacost")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("value", BoolArgumentType.bool())
+                                                .executes(RezeroCommand::runSetManaCostEnabled)))))
                 .then(Commands.literal("race")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())
@@ -981,8 +981,8 @@ public class RezeroCommand {
 
     private static int runSpiritGet(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-        java.util.List<Component> spirits = SpiritContracts.describe(
-                PlayerData.get(target).getSpiritContracts(),
+        java.util.List<Component> spirits = net.noiilive.hahueuh.SpiritRoster.describe(
+                net.noiilive.hahueuh.SpiritData.roster(target),
                 PlayerData.get(target).getNamedSpirits());
         if (spirits.isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_none",
@@ -1002,12 +1002,15 @@ public class RezeroCommand {
     private static int runSpiritAdd(CommandContext<CommandSourceStack> ctx,
                                     MagicSchool school, SpiritRank rank) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-        int[] counts = PlayerData.get(target).getSpiritContracts();
-        PlayerData.get(target).setSpiritContracts(
-                SpiritContracts.add(counts, school, rank));
-        PlayerDataEvents.sync(target);
+        SpiritRecord record = SpiritRecord.create(school, rank, java.util.UUID.randomUUID())
+                .withGeneratedName(net.noiilive.hahueuh.SpiritNames.generate(rank, target.getRandom()))
+                .withLevel(net.noiilive.hahueuh.SpiritLevels.rollStartingLevel(rank, target.getRandom()), 0);
+        java.util.List<SpiritRecord> roster = new java.util.ArrayList<>(SpiritData.roster(target));
+        roster.add(record);
+        SpiritData.setRoster(target, roster);
         ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_added",
-                SpiritContracts.elementalName(school, rank), target.getName())
+                Component.translatable("hahueuh.command.spirit_entry", record.displayName(),
+                        SpiritContracts.elementalName(school, rank)), target.getName())
                 .withStyle(ChatFormatting.AQUA), true);
         return 1;
     }
@@ -1015,17 +1018,24 @@ public class RezeroCommand {
     private static int runSpiritRemove(CommandContext<CommandSourceStack> ctx,
                                        MagicSchool school, SpiritRank rank) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-        int[] reduced = SpiritContracts.remove(
-                PlayerData.get(target).getSpiritContracts(), school, rank);
-        PlayerDataEvents.sync(target);
-        if (reduced == null) {
+        java.util.List<SpiritRecord> roster = new java.util.ArrayList<>(SpiritData.roster(target));
+        SpiritRecord match = null;
+        for (SpiritRecord record : roster) {
+            if (record.school() != school || record.rank() != rank) continue;
+            if (match == null || (match.anchored() && !record.anchored())) match = record;
+        }
+        if (match == null) {
             ctx.getSource().sendFailure(Component.translatable("hahueuh.command.spirit_missing",
                     target.getName()));
             return 0;
         }
-        PlayerData.get(target).setSpiritContracts( reduced);
+        SpiritRecord removed = match;
+        roster.remove(removed);
+        net.noiilive.hahueuh.SpiritAnchor.clearBound(target, removed.id());
+        SpiritData.setRoster(target, roster);
         ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.spirit_removed",
-                SpiritContracts.elementalName(school, rank), target.getName())
+                Component.translatable("hahueuh.command.spirit_entry", removed.displayName(),
+                        SpiritContracts.elementalName(school, rank)), target.getName())
                 .withStyle(ChatFormatting.GRAY), true);
         return 1;
     }

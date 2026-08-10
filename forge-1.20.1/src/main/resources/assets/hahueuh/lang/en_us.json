@@ -506,6 +506,7 @@
   "hahueuh.spirit.rank.great": "Great",
   "hahueuh.spirit.named.puck": "Puck",
   "hahueuh.spirit.named.beatrice": "Beatrice",
+  "hahueuh.command.spirit_entry": "%s (%s)",
   "hahueuh.command.spirit_get": "%s's Contracted Spirits: %s",
   "hahueuh.command.spirit_none": "%s has no contracted spirits.",
   "hahueuh.command.spirit_added": "Contracted %s to %s.",

@@ -578,6 +578,7 @@
   "hahueuh.spirit.rank.great": "大",
   "hahueuh.spirit.named.puck": "帕克",
   "hahueuh.spirit.named.beatrice": "碧翠丝",
+  "hahueuh.command.spirit_entry": "%s (%s)",
   "hahueuh.command.spirit_get": "%s的契约精灵：%s",
   "hahueuh.command.spirit_none": "%s没有契约精灵。",
   "hahueuh.command.spirit_added": "已让%s与%s缔结契约。",
