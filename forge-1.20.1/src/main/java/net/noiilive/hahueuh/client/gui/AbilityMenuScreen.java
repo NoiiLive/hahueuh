@@ -117,6 +117,9 @@ public final class AbilityMenuScreen extends BookPageScreen {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (player == null) return List.of();
         List<Authority> list = new ArrayList<>();
+        if (!net.noiilive.hahueuh.DivineProtections.held(player).isEmpty()) {
+            AuthorityRegistry.get(net.noiilive.hahueuh.HahUeuhAbilities.PROTECTIONS_GENERAL).ifPresent(list::add);
+        }
         for (net.minecraft.resources.ResourceLocation id : net.noiilive.hahueuh.DivineProtections.held(player)) {
             var protection = net.noiilive.hahueuh.DivineProtections.get(id);
             if (protection == null || !protection.hasActiveSkills()) continue;

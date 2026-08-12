@@ -21,7 +21,7 @@ public final class Usurpation {
 
     public static void handleUsurp(ServerPlayer player) {
         MinecraftServer server = player.getServer();
-        if (server == null || !DivineProtections.has(player, PROTECTION_ID)) return;
+        if (server == null || !DivineProtections.owns(player, PROTECTION_ID)) return;
         if (!ProtectionCooldowns.ready(player, HahUeuhAbilities.USURP_ABILITY)) return;
 
         LivingEntity target = DeathGod.lookingAt(player, ConfigDivineProtection.USURP_RANGE.get());
@@ -34,7 +34,7 @@ public final class Usurpation {
         boolean uniques = ConfigDivineProtection.USURP_TAKES_UNIQUES.get();
         List<ResourceLocation> stealable = new ArrayList<>();
         for (ResourceLocation id : DivineProtections.heldBy(target)) {
-            if (id.equals(PROTECTION_ID) || DivineProtections.has(player, id)) continue;
+            if (id.equals(PROTECTION_ID) || DivineProtections.owns(player, id)) continue;
             if (SwordSaint.PROTECTION_ID.equals(id) || OdLagna.PROTECTION_ID.equals(id)) continue;
             DivineProtections.DivineProtection candidate = DivineProtections.get(id);
             if (candidate == null || (!uniques && candidate.unique())) continue;

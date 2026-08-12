@@ -202,7 +202,15 @@ public final class AllyTracker {
         if (!(e instanceof LivingEntity)) return false;
         if (e instanceof Player) return true;
         if (isOwnedBy(e, king)) return true;
-        return !(e instanceof Enemy);
+        if (e instanceof OwnableEntity) return false;
+        if (e instanceof Enemy) return false;
+        return !targets(e, king);
+    }
+
+    private static boolean targets(Entity e, UUID king) {
+        if (!(e instanceof net.minecraft.world.entity.Mob mob)) return false;
+        LivingEntity target = mob.getTarget();
+        return target != null && king.equals(target.getUUID());
     }
 
     private static boolean isOwnedBy(Entity e, UUID king) {
@@ -445,6 +453,43 @@ public final class AllyTracker {
     }
 
     @SubscribeEvent
+    public void onEntityLeaveLevel(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        if (server == null || kings.isEmpty() || event.getLevel().isClientSide()) return;
+        Entity entity = event.getEntity();
+        if (entity instanceof Player) return;
+        Entity.RemovalReason reason = entity.getRemovalReason();
+        if (reason == null || !reason.shouldDestroy()) return;
+        dropMobAlly(entity.getUUID(), entity.getName().getString());
+    }
+
+    private void dropMobAlly(UUID gone, String name) {
+        boolean changed = false;
+        for (Map.Entry<UUID, KingData> entry : kings.entrySet()) {
+            KingData data = entry.getValue();
+            Ally match = null;
+            for (Ally a : data.allies) {
+                if (a.uuid.equals(gone) && a.type != AllyType.PLAYER) {
+                    match = a;
+                    break;
+                }
+            }
+            if (match == null) continue;
+
+            data.allies.remove(match);
+            renormalize(data);
+            changed = true;
+
+            ServerPlayer king = server.getPlayerList().getPlayer(entry.getKey());
+            if (king != null) {
+                king.displayClientMessage(Component.translatable("hahueuh.message.ally_lost",
+                        match.name == null ? name : match.name).withStyle(ChatFormatting.RED), false);
+            }
+            resendIfOnline(entry.getKey());
+        }
+        if (changed) save();
+    }
+
+    @SubscribeEvent
     public void onDeath(LivingDeathEvent event) {
         if (server == null || kings.isEmpty()) return;
         UUID dead = event.getEntity().getUUID();
@@ -497,6 +542,9 @@ public final class AllyTracker {
             } else if (--pb.ticksRemaining <= 0) {
                 releaseBurdenTicket(pb);
                 it.remove();
+                HahUeuh.LOGGER.debug("Ally {} never turned up for a deferred burden — dropping it from every roster",
+                        pb.mobUuid);
+                dropMobAlly(pb.mobUuid, "");
             }
         }
     }

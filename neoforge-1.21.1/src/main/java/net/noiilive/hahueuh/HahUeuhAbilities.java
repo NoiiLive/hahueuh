@@ -10,6 +10,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class HahUeuhAbilities {
     private HahUeuhAbilities() {}
 
+    public static final ResourceLocation PROTECTIONS_GENERAL = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protections_general");
+    public static final ResourceLocation MANAGE_PROTECTIONS = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "manage_protections");
     public static final ResourceLocation SPIRITUAL_GENERAL = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spiritual_general");
     public static final ResourceLocation SPIRIT_COMMUNE = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spirit_commune");
     public static final ResourceLocation SPIRIT_MANAGE = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spirit_manage");
@@ -71,6 +73,8 @@ public final class HahUeuhAbilities {
     public static final ResourceLocation OPEN_WOUND_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "open_wound");
     public static final ResourceLocation TELEPATHY_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "telepathy");
     public static final ResourceLocation USURP_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "usurp");
+    public static final ResourceLocation REQUEST_PROTECTION_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "request_protection");
+    public static final ResourceLocation REMOVE_PROTECTION_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "remove_protection");
     public static final ResourceLocation JUDGE_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "judge");
     public static final ResourceLocation AIR_DASH_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "air_dash");
     public static final ResourceLocation IMPART_KNOWLEDGE_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "impart_knowledge");
@@ -98,6 +102,10 @@ public final class HahUeuhAbilities {
         event.register(Authority.builder(FINGER_AUTHORITY)
                 .translationKey("hahueuh.authority.finger")
                 .sortPriority(10)
+                .build());
+        event.register(Authority.builder(PROTECTIONS_GENERAL)
+                .translationKey("hahueuh.authority.protections_general")
+                .sortPriority(4)
                 .build());
         for (net.noiilive.hahueuh.DivineProtections.DivineProtection protection : net.noiilive.hahueuh.DivineProtections.all()) {
             if (!protection.hasActiveSkills()) continue;

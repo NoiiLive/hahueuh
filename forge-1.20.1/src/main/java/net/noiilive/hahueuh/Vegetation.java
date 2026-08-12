@@ -77,7 +77,7 @@ public final class Vegetation {
     }
 
     public static void handleRevitalize(ServerPlayer player) {
-        if (!DivineProtections.has(player, PROTECTION_ID)) return;
+        if (!DivineProtections.owns(player, PROTECTION_ID)) return;
         if (!ProtectionCooldowns.ready(player, HahUeuhAbilities.REVITALIZE_ABILITY)) return;
 
         HitResult hit = player.pick(ConfigDivineProtection.REVITALIZE_RANGE.get(), 1.0f, false);

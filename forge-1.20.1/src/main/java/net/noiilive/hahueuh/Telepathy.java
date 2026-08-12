@@ -18,7 +18,7 @@ public final class Telepathy {
     public static void send(ServerPlayer sender, String targetName, String message) {
         MinecraftServer server = sender.getServer();
         if (server == null) return;
-        if (!DivineProtections.has(sender, PROTECTION_ID)) {
+        if (!DivineProtections.owns(sender, PROTECTION_ID)) {
             sender.displayClientMessage(Component.translatable("hahueuh.message.telepathy_missing")
                     .withStyle(ChatFormatting.RED), true);
             return;

@@ -18,7 +18,7 @@ public final class Judgement {
     private Judgement() {}
 
     public static void handleJudge(ServerPlayer player) {
-        if (!DivineProtections.has(player, PROTECTION_ID)) return;
+        if (!DivineProtections.owns(player, PROTECTION_ID)) return;
         if (!ProtectionCooldowns.ready(player, HahUeuhAbilities.JUDGE_ABILITY)) return;
 
         LivingEntity target = DeathGod.lookingAt(player, ConfigDivineProtection.JUDGE_RANGE.get());

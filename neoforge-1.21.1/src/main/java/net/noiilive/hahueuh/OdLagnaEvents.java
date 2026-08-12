@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class OdLagnaEvents {
 
     private static final int SCAN_INTERVAL_TICKS = 20;
+    private static final int MENDING_INTERVAL_TICKS = 10;
 
     private static final java.util.Map<java.util.UUID, Integer> consecutiveHits =
             new java.util.concurrent.ConcurrentHashMap<>();
@@ -116,9 +117,14 @@ public final class OdLagnaEvents {
 
     @SubscribeEvent
     public void onServerTick(ServerTickEvent.Post event) {
-        if (event.getServer().getTickCount() % SCAN_INTERVAL_TICKS != 0) return;
+        int tick = event.getServer().getTickCount();
+        boolean scan = tick % SCAN_INTERVAL_TICKS == 0;
+        boolean mend = tick % MENDING_INTERVAL_TICKS == 0;
+        if (!scan && !mend) return;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (OdLagna.heldBy(player)) tickAmbient(player);
+            if (!OdLagna.heldBy(player)) continue;
+            if (mend) OdLagna.tickMending(player);
+            if (scan) tickAmbient(player);
         }
     }
 

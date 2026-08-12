@@ -132,14 +132,67 @@ public final class ConfigDivineProtection {
                      "Default: 16. Range: 0 to 128.")
             .defineInRange("odLagnaJudgementRange", 16.0, 0.0, 128.0);
 
+    public static final ForgeConfigSpec.IntValue OD_LAGNA_MENDING_LEVEL = BUILDER
+            .comment("Strength of the Regeneration an Od-Lagna holder receives while injured. Spirits are drawn",
+                     "to them and close their wounds without any contract, so this needs no mana and no spirit",
+                     "of their own. 1 is Regeneration I. 0 disables the healing but keeps the spirit particles.",
+                     "Default: 3. Range: 0 to 10.")
+            .defineInRange("odLagnaMendingLevel", 3, 0, 10);
+
+    public static final ForgeConfigSpec.IntValue OD_LAGNA_MENDING_PARTICLES = BUILDER
+            .comment("How many water spirit particles gather around an injured Od-Lagna holder each second.",
+                     "Water is the healing element, so the spirits drawn to their wounds are always water ones,",
+                     "but each particle picks a random spirit tier so the swarm is a mix. 0 disables the",
+                     "particles but keeps the healing. Default: 6. Range: 0 to 64.")
+            .defineInRange("odLagnaMendingParticles", 6, 0, 64);
+
+    public static final ForgeConfigSpec.IntValue OD_LAGNA_ACTIONS_TO_LEARN = BUILDER
+            .comment("How many times an Od-Lagna holder must perform a deed before the matching protection is",
+                     "granted. 1 means the very first time, as it always used to. Set it to 100 and they must",
+                     "swing a sword a hundred times for Sword Saint, take a hundred falls for Air Dashing, and",
+                     "so on. Each protection counts its own deeds separately and the tally persists.",
+                     "Phoenix ignores this entirely and is still granted on every death, since it is what keeps",
+                     "the holder alive. Default: 5. Range: 1 to 100000.")
+            .defineInRange("odLagnaActionsToLearn", 5, 1, 100000);
+
+    public static final ForgeConfigSpec.BooleanValue OD_LAGNA_CAN_REQUEST = BUILDER
+            .comment("Whether an Od-Lagna holder may use Request Protection to ask for a protection directly",
+                     "instead of earning it by deed. Turn this off and the skill refuses. Default: true.")
+            .define("odLagnaCanRequest", true);
+
+    public static final ForgeConfigSpec.DoubleValue OD_LAGNA_REQUEST_CHANCE = BUILDER
+            .comment("Chance, in percent, that a Request Protection attempt is accepted. A refusal still spends",
+                     "the cooldown. Default: 50. Range: 0 to 100.")
+            .defineInRange("odLagnaRequestChance", 50.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.IntValue OD_LAGNA_REQUEST_COOLDOWN_MINUTES = BUILDER
+            .comment("Cooldown, in minutes, between uses of Request Protection. Default: 20. Range: 0 to 1440.")
+            .defineInRange("odLagnaRequestCooldownMinutes", 20, 0, 1440);
+
+    public static final ForgeConfigSpec.IntValue OD_LAGNA_REMOVE_COOLDOWN_MINUTES = BUILDER
+            .comment("Cooldown, in minutes, between uses of Remove Protection. Default: 5. Range: 0 to 1440.")
+            .defineInRange("odLagnaRemoveCooldownMinutes", 5, 0, 1440);
+
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> OD_LAGNA_REQUEST_BLOCKED = BUILDER
+            .comment("Protections that Request Protection will never offer. This is a SEPARATE list from",
+                     "odLagnaBlockedProtections: that one says what cannot be EARNED by deed, this one says what",
+                     "cannot be ASKED for. So Usurpation or the Sun can stay unearnable while remaining",
+                     "requestable. The default holds only what an Od-Lagna holder can never use at all, being",
+                     "barred from magic. Od-Lagna itself is always excluded and never needs listing.")
+            .defineList("odLagnaRequestBlockedProtections", List.of("hahueuh:usurpation","hahueuh:sorcery", "hahueuh:gathering_spirits",
+                            "hahueuh:affinity_fire", "hahueuh:affinity_water", "hahueuh:affinity_earth",
+                            "hahueuh:affinity_wind", "hahueuh:affinity_yin", "hahueuh:affinity_yang"),
+                    obj -> obj instanceof String s && ResourceLocation.tryParse(s) != null);
+
     public static final ForgeConfigSpec.IntValue SECOND_COMING_MEMORY_SECONDS = BUILDER
-            .comment("How long, in seconds, Divine Protection of Second Coming remembers an attack. The holder",
-                     "must be struck by an attack once before they can dodge it, after which every repeat of that",
-                     "same attack is dodged. An attack is remembered by its damage type together with whatever",
-                     "actually struck them, so learning a zombie's fist does not teach them a skeleton's arrow.",
-                     "The whole memory empties once they have neither attacked nor been attacked for this long,",
-                     "and everything must be learned again. It obeys the same limits as First Sight: no dodging",
-                     "what cannot be dodged, and none of it while rooted in place.",
+            .comment("How long, in seconds, a holder of Second Coming or First Sight remembers an attack. Both",
+                     "protections read the same memory from opposite ends: First Sight dodges an attack the very",
+                     "first time it is ever used on them, and Second Coming dodges every repeat after one has",
+                     "landed. Holding both therefore covers the first use and all later ones. An attack is",
+                     "remembered by its damage type together with whatever actually struck them, so learning a",
+                     "zombie's fist does not teach them a skeleton's arrow. The whole memory empties once they have",
+                     "neither attacked nor been attacked for this long, and everything must be learned again.",
+                     "Neither dodges what cannot be dodged, nor anything while rooted in place.",
                      "Default: 300, i.e. five minutes. Range: 1 to 86400.")
             .defineInRange("secondComingMemorySeconds", 300, 1, 86400);
 
@@ -577,12 +630,12 @@ public final class ConfigDivineProtection {
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> POOL_LEGENDARY = BUILDER
             .comment("Which protections sit in the Legendary tier, by id. See commonProtections.")
             .defineList("legendaryProtections", List.of("hahueuh:clouds", "hahueuh:fireplay", "hahueuh:air_dashing", "hahueuh:gathering_spirits", "hahueuh:shedding_blood",
-                            "hahueuh:unarmed_combat", "hahueuh:weapon_god", "hahueuh:sun", "hahueuh:moon", "hahueuh:initiative", "hahueuh:second_coming", "hahueuh:anti_malignance"),
+                            "hahueuh:unarmed_combat", "hahueuh:weapon_god", "hahueuh:sun", "hahueuh:moon", "hahueuh:initiative", "hahueuh:second_coming", "hahueuh:first_sight", "hahueuh:anti_malignance"),
                     obj -> obj instanceof String s && ResourceLocation.tryParse(s) != null);
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> POOL_DIVINE = BUILDER
             .comment("Which protections sit in the Divine tier, by id. See commonProtections.")
-            .defineList("divineProtections", List.of("hahueuh:sword_saint", "hahueuh:sorcery", "hahueuh:usurpation", "hahueuh:death_god", "hahueuh:phoenix", "hahueuh:first_sight", "hahueuh:od_lagna"),
+            .defineList("divineProtections", List.of("hahueuh:sword_saint", "hahueuh:sorcery", "hahueuh:usurpation", "hahueuh:death_god", "hahueuh:phoenix", "hahueuh:od_lagna"),
                     obj -> obj instanceof String s && ResourceLocation.tryParse(s) != null);
 
     static final ForgeConfigSpec SPEC = BUILDER.build();

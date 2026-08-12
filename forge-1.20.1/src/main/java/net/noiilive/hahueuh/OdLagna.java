@@ -44,10 +44,11 @@ public final class OdLagna {
 
     public static boolean award(ServerPlayer player, ResourceLocation id) {
         if (id == null || !heldBy(player)) return false;
-        if (blocked(id) || DivineProtections.has(player, id)) return false;
+        if (blocked(id) || DivineProtections.owns(player, id)) return false;
         if (wouldStealSwordSaint(player, id)) return false;
         DivineProtections.DivineProtection protection = DivineProtections.get(id);
         if (protection == null) return false;
+        if (!deedThresholdMet(player, id)) return false;
         if (!DivineProtections.grant(player, id)) return false;
 
         player.level().playSound(null, player.blockPosition(),
@@ -56,6 +57,13 @@ public final class OdLagna {
                 protection.displayName()).withStyle(ChatFormatting.LIGHT_PURPLE), false);
         onAwarded(player, id);
         return true;
+    }
+
+    private static boolean deedThresholdMet(ServerPlayer player, ResourceLocation id) {
+        if (Phoenix.PROTECTION_ID.equals(id)) return true;
+        int needed = ConfigDivineProtection.OD_LAGNA_ACTIONS_TO_LEARN.get();
+        if (needed <= 1) return true;
+        return DivineProtections.bumpDeed(player, id) >= needed;
     }
 
     private static void onAwarded(ServerPlayer player, ResourceLocation id) {
@@ -68,6 +76,32 @@ public final class OdLagna {
             }
         }
     }
+
+    public static void tickMending(ServerPlayer player) {
+        if (player.getHealth() >= player.getMaxHealth()) return;
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+
+        int regenLevel = ConfigDivineProtection.OD_LAGNA_MENDING_LEVEL.get();
+        if (regenLevel > 0) {
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.REGENERATION, 40, regenLevel - 1, true, true, true));
+        }
+
+        int count = ConfigDivineProtection.OD_LAGNA_MENDING_PARTICLES.get();
+        net.minecraft.util.RandomSource random = player.getRandom();
+        for (int i = 0; i < count; i++) {
+            SpiritRank rank = SPIRIT_TIERS[random.nextInt(SPIRIT_TIERS.length)];
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double radius = 0.5 + random.nextDouble() * 0.7;
+            level.sendParticles(ModParticles.get(rank, MagicSchool.WATER),
+                    player.getX() + Math.cos(angle) * radius,
+                    player.getY() + 0.2 + random.nextDouble() * player.getBbHeight(),
+                    player.getZ() + Math.sin(angle) * radius,
+                    1, 0.0, 0.02, 0.0, 0.01);
+        }
+    }
+
+    private static final SpiritRank[] SPIRIT_TIERS = SpiritRank.values();
 
     public static boolean refusesWitchFactor(ServerPlayer player) {
         if (!heldBy(player)) return false;

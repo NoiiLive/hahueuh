@@ -12,6 +12,8 @@ public final class HahUeuhAbilities {
 
     public static final ResourceLocation RETURN_BY_DEATH_AUTHORITY =
             new ResourceLocation(HahUeuh.MODID, "return_by_death");
+    public static final ResourceLocation PROTECTIONS_GENERAL = new ResourceLocation(HahUeuh.MODID, "protections_general");
+    public static final ResourceLocation MANAGE_PROTECTIONS = new ResourceLocation(HahUeuh.MODID, "manage_protections");
     public static final ResourceLocation SPIRITUAL_GENERAL = new ResourceLocation(HahUeuh.MODID, "spiritual_general");
     public static final ResourceLocation SPIRIT_COMMUNE = new ResourceLocation(HahUeuh.MODID, "spirit_commune");
     public static final ResourceLocation SPIRIT_MANAGE = new ResourceLocation(HahUeuh.MODID, "spirit_manage");
@@ -106,6 +108,8 @@ public final class HahUeuhAbilities {
     public static final ResourceLocation OPEN_WOUND_ABILITY = new ResourceLocation(HahUeuh.MODID, "open_wound");
     public static final ResourceLocation TELEPATHY_ABILITY = new ResourceLocation(HahUeuh.MODID, "telepathy");
     public static final ResourceLocation USURP_ABILITY = new ResourceLocation(HahUeuh.MODID, "usurp");
+    public static final ResourceLocation REQUEST_PROTECTION_ABILITY = new ResourceLocation(HahUeuh.MODID, "request_protection");
+    public static final ResourceLocation REMOVE_PROTECTION_ABILITY = new ResourceLocation(HahUeuh.MODID, "remove_protection");
     public static final ResourceLocation JUDGE_ABILITY = new ResourceLocation(HahUeuh.MODID, "judge");
     public static final ResourceLocation AIR_DASH_ABILITY = new ResourceLocation(HahUeuh.MODID, "air_dash");
     public static final ResourceLocation REVITALIZE_ABILITY = new ResourceLocation(HahUeuh.MODID, "revitalize");
@@ -140,6 +144,10 @@ public final class HahUeuhAbilities {
         event.register(Authority.builder(FINGER_AUTHORITY)
                 .translationKey("hahueuh.authority.finger")
                 .sortPriority(10)
+                .build());
+        event.register(Authority.builder(PROTECTIONS_GENERAL)
+                .translationKey("hahueuh.authority.protections_general")
+                .sortPriority(4)
                 .build());
         for (net.noiilive.hahueuh.DivineProtections.DivineProtection protection : net.noiilive.hahueuh.DivineProtections.all()) {
             if (!protection.hasActiveSkills()) continue;

@@ -78,6 +78,7 @@ public enum MagicSchool {
 
     public boolean grantedBySpirit(PlayerData data) {
         if (this == GENERAL) return false;
+        if (TempSpirits.hasSchoolIn(data.getTempSpirits(), this)) return true;
         if (SpiritRoster.hasSchool(SpiritData.rosterOf(data.getSpiritRoster()), this)) return true;
         int named = data.getNamedSpirits();
         for (NamedSpirit spirit : NamedSpirit.values()) {

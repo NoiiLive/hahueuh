@@ -34,7 +34,7 @@ public final class Instruction {
     }
 
     public static void handleTutor(ServerPlayer tutor) {
-        if (!heldBy(tutor)) return;
+        if (!DivineProtections.owns(tutor, PROTECTION_ID)) return;
         if (!ProtectionCooldowns.ready(tutor, HahUeuhAbilities.TUTORING_ABILITY)) return;
         MinecraftServer server = tutor.getServer();
         if (server == null) return;

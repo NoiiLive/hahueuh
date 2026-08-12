@@ -39,6 +39,12 @@ public final class HahUeuhClientAbilities {
                 .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.SpiritCommuneOpenPayload()))
                 .build());
 
+        event.register(Ability.builder(HahUeuhAbilities.MANAGE_PROTECTIONS, HahUeuhAbilities.PROTECTIONS_GENERAL)
+                .translationKey("hahueuh.ability.manage_protections")
+                .shortLabel(() -> "PRT")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.ProtectionManageOpenPayload()))
+                .build());
+
         event.register(Ability.builder(HahUeuhAbilities.SPIRIT_MANAGE, HahUeuhAbilities.SPIRITUAL_GENERAL)
                 .translationKey("hahueuh.ability.spirit_manage")
                 .shortLabel(() -> "MNG")
@@ -78,6 +84,18 @@ public final class HahUeuhClientAbilities {
                 .translationKey("hahueuh.ability.tutoring")
                 .shortLabel(() -> "TUT")
                 .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.TutoringPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.REQUEST_PROTECTION_ABILITY, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_od_lagna"))
+                .translationKey("hahueuh.ability.request_protection")
+                .shortLabel(() -> "REQ")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.OdLagnaOpenPayload(0)))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.REMOVE_PROTECTION_ABILITY, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_od_lagna"))
+                .translationKey("hahueuh.ability.remove_protection")
+                .shortLabel(() -> "RMV")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.OdLagnaOpenPayload(1)))
                 .build());
 
         event.register(Ability.builder(HahUeuhAbilities.AIR_DASH_ABILITY,

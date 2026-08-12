@@ -51,6 +51,7 @@ public final class ManaCharging {
 
             if (secondTick && !HahUeuh.SPELL_CASTING.isCasting(player)) {
                 net.noiilive.hahueuh.SpiritMana.regenTick(player);
+                net.noiilive.hahueuh.TempSpirits.pruneExpired(player);
             }
 
             if (defectiveVariantOf(player) == GateDefectiveVariant.NO_ABSORPTION) continue;

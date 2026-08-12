@@ -23,7 +23,7 @@ public final class AirDashing {
     }
 
     public static void handleDash(ServerPlayer player) {
-        if (!heldBy(player)) return;
+        if (!DivineProtections.owns(player, PROTECTION_ID)) return;
         if (!ProtectionCooldowns.ready(player, HahUeuhAbilities.AIR_DASH_ABILITY)) return;
 
         Vec3 push = player.getLookAngle().normalize()

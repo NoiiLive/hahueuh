@@ -41,6 +41,12 @@ public final class HahUeuhClientAbilities {
                 .onActivate(ctx -> net.noiilive.hahueuh.network.ModNetworking.CHANNEL.sendToServer(new net.noiilive.hahueuh.network.SpiritCommuneOpenPacket()))
                 .build());
 
+        event.register(Ability.builder(HahUeuhAbilities.MANAGE_PROTECTIONS, HahUeuhAbilities.PROTECTIONS_GENERAL)
+                .translationKey("hahueuh.ability.manage_protections")
+                .shortLabel(() -> "PRT")
+                .onActivate(ctx -> net.noiilive.hahueuh.network.ModNetworking.CHANNEL.sendToServer(new net.noiilive.hahueuh.network.ProtectionManageOpenPacket()))
+                .build());
+
         event.register(Ability.builder(HahUeuhAbilities.SPIRIT_MANAGE, HahUeuhAbilities.SPIRITUAL_GENERAL)
                 .translationKey("hahueuh.ability.spirit_manage")
                 .shortLabel(() -> "MNG")
@@ -73,6 +79,18 @@ public final class HahUeuhClientAbilities {
                 .translationKey("hahueuh.ability.tutoring")
                 .shortLabel(() -> "TUT")
                 .onActivate(ctx -> ModNetworking.CHANNEL.sendToServer(new net.noiilive.hahueuh.network.TutoringPacket()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.REQUEST_PROTECTION_ABILITY, new net.minecraft.resources.ResourceLocation(HahUeuh.MODID, "protection_od_lagna"))
+                .translationKey("hahueuh.ability.request_protection")
+                .shortLabel(() -> "REQ")
+                .onActivate(ctx -> net.noiilive.hahueuh.network.ModNetworking.CHANNEL.sendToServer(new net.noiilive.hahueuh.network.OdLagnaOpenPacket(0)))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.REMOVE_PROTECTION_ABILITY, new net.minecraft.resources.ResourceLocation(HahUeuh.MODID, "protection_od_lagna"))
+                .translationKey("hahueuh.ability.remove_protection")
+                .shortLabel(() -> "RMV")
+                .onActivate(ctx -> net.noiilive.hahueuh.network.ModNetworking.CHANNEL.sendToServer(new net.noiilive.hahueuh.network.OdLagnaOpenPacket(1)))
                 .build());
 
         event.register(Ability.builder(HahUeuhAbilities.AIR_DASH_ABILITY,

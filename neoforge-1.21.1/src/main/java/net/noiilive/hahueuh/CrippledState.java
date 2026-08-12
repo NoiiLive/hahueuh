@@ -153,6 +153,10 @@ public final class CrippledState {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !isDepleted(player)) return;
+        if (player.level().getLevelData().isHardcore()) {
+            clear(player);
+            return;
+        }
         event.setCanceled(true);
 
         ServerLevel level = player.serverLevel();

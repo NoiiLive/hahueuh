@@ -185,6 +185,6 @@ public final class DivineProtectionEvents {
         MobAbilities.forgetAll();
         Initiative.forgetAll();
         OdLagnaEvents.forgetAll();
-        SecondComing.forgetAll();
+        AttackMemory.forgetAll();
     }
 }

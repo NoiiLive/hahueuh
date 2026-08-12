@@ -14,6 +14,7 @@
     "LiquidBlockWalkableMixin",
     "PlayerLakesBuoyancyMixin",
     "ProjectileMixin",
+    "LivingEntityDeathStateAccessor",
     "AttackStrengthTickerAccessor",
     "CookingRecipeContaminationMixin",
     "CraftingRecipeContaminationMixin",

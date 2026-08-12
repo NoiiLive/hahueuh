@@ -18,7 +18,10 @@ public final class FirstSight {
         if (victim.level().isClientSide) return false;
         if (!DivineProtections.has(victim, PROTECTION_ID)) return false;
         if (!isDodgeable(source)) return false;
-        return canMove(victim);
+        if (AttackMemory.knows(victim, source)) return false;
+        if (!canMove(victim)) return false;
+        AttackMemory.remember(victim, source);
+        return true;
     }
 
     public static boolean isDodgeable(DamageSource source) {

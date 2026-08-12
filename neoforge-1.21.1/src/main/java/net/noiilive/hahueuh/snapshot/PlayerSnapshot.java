@@ -216,6 +216,17 @@ public class PlayerSnapshot {
         );
     }
 
+    private void liftOutOfBlocks(ServerPlayer player, ServerLevel level) {
+        if (level.noCollision(player, player.getBoundingBox())) return;
+        for (double lift = 0.125; lift <= 2.0; lift += 0.125) {
+            if (!level.noCollision(player, player.getBoundingBox().move(0.0, lift, 0.0))) continue;
+            player.teleportTo(level, x, y + lift, z, Set.of(), yRot, xRot);
+            LOGGER.debug("Lifted {} {} blocks clear of terrain on rollback (checkpoint position was inside a block)",
+                    player.getGameProfile().getName(), lift);
+            return;
+        }
+    }
+
     public void restore(ServerPlayer player, MinecraftServer server) {
         ServerLevel targetLevel = server.getLevel(dimension);
         if (targetLevel == null) {
@@ -225,6 +236,7 @@ public class PlayerSnapshot {
             player.stopRiding();
         }
         player.teleportTo(targetLevel, x, y, z, Set.of(), yRot, xRot);
+        liftOutOfBlocks(player, targetLevel);
 
         player.setHealth(health);
 

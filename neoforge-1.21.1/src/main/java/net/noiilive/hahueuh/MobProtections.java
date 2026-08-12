@@ -74,6 +74,15 @@ public final class MobProtections {
         store(mob, List.of());
     }
 
+    public static void transferTo(Mob from, Mob to) {
+        onDeath(to);
+        List<ResourceLocation> ids = held(from);
+        onDeath(from);
+        to.setData(ModAttachments.MOB_DIVINE_PROTECTIONS.get(),
+                from.getData(ModAttachments.MOB_DIVINE_PROTECTIONS.get()).copy());
+        claimUniques(to, ids);
+    }
+
     public static void onDeath(Mob mob) {
         for (ResourceLocation id : held(mob)) releaseUnique(mob, id);
     }

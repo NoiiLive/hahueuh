@@ -162,6 +162,7 @@ public class HahUeuh {
         NeoForge.EVENT_BUS.register(MORNINGSTAR);
         NeoForge.EVENT_BUS.register(GUILTYWHIP);
         NeoForge.EVENT_BUS.register(MOB_WITCH_FACTOR);
+        NeoForge.EVENT_BUS.register(new MobConversion());
         NeoForge.EVENT_BUS.register(MOB_ABILITY_AI);
         NeoForge.EVENT_BUS.register(DRAGON_SWORD_REID);
         NeoForge.EVENT_BUS.register(SLOTH_COMPAT);
@@ -968,6 +969,55 @@ public class HahUeuh {
                                 .ifPresent(spell -> SPELL_CASTING.tryStart(sp, spell));
                     }
                 });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.OdLagnaOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.OdLagnaOpenPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        if (payload.mode() == OdLagnaRequests.MODE_REQUEST) OdLagnaRequests.openRequest(sp);
+                        else OdLagnaRequests.openRemove(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.OdLagnaChoosePayload.TYPE,
+                net.noiilive.hahueuh.network.OdLagnaChoosePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        OdLagnaRequests.choose(sp, payload.mode(), payload.index());
+                    }
+                });
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.OdLagnaListPayload.TYPE,
+                net.noiilive.hahueuh.network.OdLagnaListPayload.STREAM_CODEC,
+                (payload, context) ->
+                        net.noiilive.hahueuh.client.gui.OdLagnaChoiceScreen.open(payload));
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.ProtectionManageOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.ProtectionManageOpenPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        ProtectionManagement.open(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.ProtectionManageTogglePayload.TYPE,
+                net.noiilive.hahueuh.network.ProtectionManageTogglePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        ProtectionManagement.toggle(sp, payload.index(), payload.enabled());
+                    }
+                });
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.ProtectionManageListPayload.TYPE,
+                net.noiilive.hahueuh.network.ProtectionManageListPayload.STREAM_CODEC,
+                (payload, context) ->
+                        net.noiilive.hahueuh.client.gui.ProtectionManageScreen.open(payload));
 
         registrar.playToServer(
                 net.noiilive.hahueuh.network.SpiritManageOpenPayload.TYPE,

@@ -21,6 +21,8 @@ public final class DivineProtections {
 
     private static final String HELD_KEY = "Held";
     private static final String ROLLED_KEY = "Rolled";
+    private static final String DISABLED_KEY = "Disabled";
+    private static final String DEEDS_KEY = "Deeds";
 
     private static final Map<ResourceLocation, DivineProtection> REGISTRY = new LinkedHashMap<>();
 
@@ -96,7 +98,7 @@ public final class DivineProtections {
         register(FirstSight.PROTECTION_ID, false);
         register(SecondComing.PROTECTION_ID, false);
         register(AntiMalignance.PROTECTION_ID, false);
-        register(OdLagna.PROTECTION_ID, false);
+        register(OdLagna.PROTECTION_ID, true);
         for (MagicSchool school : MagicSchool.ELEMENTS) register(school.affinityProtectionId(), false);
     }
 
@@ -255,12 +257,21 @@ public final class DivineProtections {
         return false;
     }
 
-    public static boolean has(Player player, ResourceLocation id) {
+    public static boolean owns(Player player, ResourceLocation id) {
         return hasIn(net.noiilive.hahueuh.capability.PlayerData.get(player).getDivineProtections(), id);
+    }
+
+    public static boolean has(Player player, ResourceLocation id) {
+        return owns(player, id) && !isDisabled(player, id);
     }
 
     public static boolean has(net.minecraft.world.entity.LivingEntity entity, ResourceLocation id) {
         if (entity instanceof Player player) return has(player, id);
+        return MobProtections.has(entity, id);
+    }
+
+    public static boolean owns(net.minecraft.world.entity.LivingEntity entity, ResourceLocation id) {
+        if (entity instanceof Player player) return owns(player, id);
         return MobProtections.has(entity, id);
     }
 
@@ -292,6 +303,56 @@ public final class DivineProtections {
         return false;
     }
 
+    public static int deedCount(Player player, ResourceLocation id) {
+        return net.noiilive.hahueuh.capability.PlayerData.get(player).getDivineProtections().getCompound(DEEDS_KEY).getInt(id.toString());
+    }
+
+    public static int bumpDeed(Player player, ResourceLocation id) {
+        CompoundTag tag = net.noiilive.hahueuh.capability.PlayerData.get(player).getDivineProtections().copy();
+        CompoundTag deeds = tag.getCompound(DEEDS_KEY).copy();
+        int next = deeds.getInt(id.toString()) + 1;
+        deeds.putInt(id.toString(), next);
+        tag.put(DEEDS_KEY, deeds);
+        net.noiilive.hahueuh.capability.PlayerData.get(player).setDivineProtections(tag);
+        if (player instanceof ServerPlayer sp) net.noiilive.hahueuh.capability.PlayerDataEvents.sync(sp);
+        return next;
+    }
+
+    public static List<ResourceLocation> disabledIn(CompoundTag tag) {
+        ListTag list = tag.getList(DISABLED_KEY, Tag.TAG_STRING);
+        List<ResourceLocation> out = new ArrayList<>(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            ResourceLocation id = ResourceLocation.tryParse(list.getString(i));
+            if (id != null) out.add(id);
+        }
+        return out;
+    }
+
+    public static List<ResourceLocation> disabled(Player player) {
+        return disabledIn(net.noiilive.hahueuh.capability.PlayerData.get(player).getDivineProtections());
+    }
+
+    public static boolean isDisabled(Player player, ResourceLocation id) {
+        ListTag list = net.noiilive.hahueuh.capability.PlayerData.get(player).getDivineProtections().getList(DISABLED_KEY, Tag.TAG_STRING);
+        String key = id.toString();
+        for (int i = 0; i < list.size(); i++) {
+            if (key.equals(list.getString(i))) return true;
+        }
+        return false;
+    }
+
+    public static void setDisabled(Player player, ResourceLocation id, boolean off) {
+        if (!owns(player, id)) return;
+        List<ResourceLocation> current = disabled(player);
+        if (off ? !current.add(id) : !current.remove(id)) return;
+        CompoundTag tag = net.noiilive.hahueuh.capability.PlayerData.get(player).getDivineProtections().copy();
+        ListTag list = new ListTag();
+        for (ResourceLocation each : current) list.add(StringTag.valueOf(each.toString()));
+        tag.put(DISABLED_KEY, list);
+        net.noiilive.hahueuh.capability.PlayerData.get(player).setDivineProtections(tag);
+        if (player instanceof ServerPlayer sp) net.noiilive.hahueuh.capability.PlayerDataEvents.sync(sp);
+    }
+
     public static void set(Player player, List<ResourceLocation> ids) {
         List<ResourceLocation> before = held(player);
         CompoundTag tag = new CompoundTag();
@@ -299,6 +360,7 @@ public final class DivineProtections {
         for (ResourceLocation id : ids) list.add(StringTag.valueOf(id.toString()));
         tag.put(HELD_KEY, list);
         tag.putBoolean(ROLLED_KEY, true);
+        tag.put(DISABLED_KEY, net.noiilive.hahueuh.capability.PlayerData.get(player).getDivineProtections().getList(DISABLED_KEY, Tag.TAG_STRING).copy());
         net.noiilive.hahueuh.capability.PlayerData.get(player).setDivineProtections(tag);
         if (!(player instanceof ServerPlayer serverPlayer)) return;
         net.noiilive.hahueuh.capability.PlayerDataEvents.sync(serverPlayer);

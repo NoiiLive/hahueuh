@@ -70,6 +70,15 @@ public final class MobProtections {
         return true;
     }
 
+    public static void transferTo(Mob from, Mob to) {
+        onDeath(to);
+        List<ResourceLocation> ids = held(from);
+        onDeath(from);
+        MobWitchFactorData.get(to).setDivineProtections(
+                MobWitchFactorData.get(from).getDivineProtections().copy());
+        claimUniques(to, ids);
+    }
+
     public static void clear(Mob mob) {
         onDeath(mob);
         store(mob, List.of());

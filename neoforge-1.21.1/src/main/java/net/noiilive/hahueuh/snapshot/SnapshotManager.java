@@ -195,6 +195,8 @@ public class SnapshotManager {
     private long rollbackAtTick = -1;
     private CheckpointSlot pendingRollbackSlot;
     private final Map<UUID, PlayerSnapshot> pendingPlayerRestores = new ConcurrentHashMap<>();
+
+    private final Map<ResourceKey<Level>, Set<Long>> pendingChunkResync = new HashMap<>();
     private boolean rollbackInProgress;
     private MinecraftServer server;
     private UUID domainOwnerUuid;
@@ -301,6 +303,7 @@ public class SnapshotManager {
         this.slothCooldownUntilTick.clear();
         this.quickCooldownUntilTick.clear();
         this.pendingWitchScentBump.clear();
+        this.pendingChunkResync.clear();
         this.rbdPartialActivationTick.clear();
         this.unseenHands.clear();
         this.authorityManager.load(this.server);
@@ -2392,6 +2395,9 @@ public class SnapshotManager {
             }
             stepStart = logStepTime("restore online players", stepStart);
 
+            flushChunkResync();
+            stepStart = logStepTime("resync restored chunks to players", stepStart);
+
             snapshot.playerData().forEach((uuid, ps) -> {
                 if (server.getPlayerList().getPlayer(uuid) == null) pendingPlayerRestores.put(uuid, ps);
             });
@@ -3063,10 +3069,7 @@ public class SnapshotManager {
             }
         }
 
-        ClientboundLevelChunkWithLightPacket packet = new ClientboundLevelChunkWithLightPacket(
-                chunk, level.getLightEngine(), null, null
-        );
-        sendToChunkViewers(level, pos, packet);
+        pendingChunkResync.computeIfAbsent(level.dimension(), k -> new HashSet<>()).add(pos.toLong());
 
         if (relit) {
             lightEngine.waitForPendingTasks(pos.x, pos.z).thenRunAsync(() -> {
@@ -3075,6 +3078,25 @@ public class SnapshotManager {
                         new ClientboundLightUpdatePacket(pos, level.getLightEngine(), null, null));
             }, level.getServer());
         }
+    }
+
+    private void flushChunkResync() {
+        if (pendingChunkResync.isEmpty() || server == null) return;
+        int sent = 0;
+        for (Map.Entry<ResourceKey<Level>, Set<Long>> entry : pendingChunkResync.entrySet()) {
+            ServerLevel level = server.getLevel(entry.getKey());
+            if (level == null) continue;
+            for (long chunkLong : entry.getValue()) {
+                ChunkPos pos = new ChunkPos(chunkLong);
+                LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+                if (chunk == null) continue;
+                sendToChunkViewers(level, pos, new ClientboundLevelChunkWithLightPacket(
+                        chunk, level.getLightEngine(), null, null));
+                sent++;
+            }
+        }
+        pendingChunkResync.clear();
+        LOGGER.debug("Resynced {} restored chunks to players after their positions were restored", sent);
     }
 
     private void sendToChunkViewers(ServerLevel level, ChunkPos pos, net.minecraft.network.protocol.Packet<?> packet) {
@@ -3112,6 +3134,7 @@ public class SnapshotManager {
         boolean createCompat = CreateRollbackCompat.isPresent();
 
         int reverted = 0, removed = 0, spawned = 0, carriages = 0;
+        int unloadedSkips = 0;
         Set<UUID> handled = new HashSet<>();
         for (Entity e : current) {
             UUID id = e.getUUID();
@@ -3130,6 +3153,7 @@ public class SnapshotManager {
                 try {
                     e.load(snap);
                     resetTransientAiState(e);
+                    clearStaleDeathState(e);
                     reverted++;
                     handled.add(id);
                 } catch (Exception ex) {
@@ -3149,18 +3173,28 @@ public class SnapshotManager {
             if (handled.contains(entry.getKey())) continue;
             if (createCompat && CREATE_CARRIAGE_ENTITY_ID.equals(entry.getValue().getString("id"))) continue;
             try {
+                boolean[] skippedUnloaded = new boolean[1];
                 Entity result = EntityType.loadEntityRecursive(entry.getValue(), level, entity -> {
                     BlockPos pos = entity.blockPosition();
-                    if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) return null;
+                    if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+                        skippedUnloaded[0] = true;
+                        return null;
+                    }
                     level.addFreshEntity(entity);
                     return entity;
                 });
                 if (result != null) spawned++;
+                else if (skippedUnloaded[0]) unloadedSkips++;
             } catch (Exception ex) {
                 LOGGER.warn("Failed to re-add missing entity from snapshot", ex);
             }
         }
 
+        if (unloadedSkips > 0) {
+            LOGGER.warn("Rollback could not re-add {} entities in {} — their chunks were not loaded; "
+                    + "they should return from the restored entity files when those chunks load",
+                    unloadedSkips, level.dimension().location());
+        }
         if (reverted + removed + spawned + carriages > 0) {
             LOGGER.debug("Entities in {}: {} reverted, {} removed (post-checkpoint), {} re-added, {} carriages left to Create",
                     level.dimension().location(), reverted, removed, spawned, carriages);
@@ -3172,6 +3206,13 @@ public class SnapshotManager {
     private static boolean isCreateCarriage(Entity e) {
         ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
         return key != null && CREATE_CARRIAGE_ENTITY_ID.equals(key.toString());
+    }
+
+    private void clearStaleDeathState(Entity entity) {
+        if (!(entity instanceof LivingEntity living)) return;
+        if (living.getHealth() <= 0.0f) return;
+        living.deathTime = 0;
+        ((net.noiilive.hahueuh.mixin.LivingEntityDeathStateAccessor) living).hahueuh$setDead(false);
     }
 
     private void resetTransientAiState(Entity entity) {

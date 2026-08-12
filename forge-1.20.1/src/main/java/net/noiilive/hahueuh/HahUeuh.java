@@ -136,6 +136,7 @@ public class HahUeuh {
         MinecraftForge.EVENT_BUS.register(MIASMA_TICK);
         MinecraftForge.EVENT_BUS.register(MIASMA_CONTAMINATION);
         MinecraftForge.EVENT_BUS.register(MOB_WITCH_FACTOR);
+        MinecraftForge.EVENT_BUS.register(new MobConversion());
         MinecraftForge.EVENT_BUS.register(PLAYER_ALLIES);
         MinecraftForge.EVENT_BUS.register(FINGER_GRANT);
         MinecraftForge.EVENT_BUS.register(CONFIG_SYNC);

@@ -1388,8 +1388,19 @@ public class RezeroCommand {
             ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_unknown", raw));
             return 0;
         }
-        if (!net.noiilive.hahueuh.DivineProtections.grantTo(target, id)) {
+        if (net.noiilive.hahueuh.DivineProtections.owns(target, id)) {
             ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_already",
+                    target.getName(), protection.displayName()));
+            return 0;
+        }
+        if (target instanceof net.minecraft.world.entity.player.Player barred
+                && net.noiilive.hahueuh.DivineProtections.barredByWitchFactor(barred)) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_barred",
+                    target.getName(), protection.displayName()));
+            return 0;
+        }
+        if (!net.noiilive.hahueuh.DivineProtections.grantTo(target, id)) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_grant_failed",
                     target.getName(), protection.displayName()));
             return 0;
         }

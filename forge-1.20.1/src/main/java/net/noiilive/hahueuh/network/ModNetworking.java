@@ -138,6 +138,42 @@ public final class ModNetworking {
                 TemporaryContractOpenPacket::handle);
 
         CHANNEL.registerMessage(packetId++,
+                OdLagnaOpenPacket.class,
+                OdLagnaOpenPacket::encode,
+                OdLagnaOpenPacket::new,
+                OdLagnaOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                OdLagnaListPacket.class,
+                OdLagnaListPacket::encode,
+                OdLagnaListPacket::new,
+                OdLagnaListPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                OdLagnaChoosePacket.class,
+                OdLagnaChoosePacket::encode,
+                OdLagnaChoosePacket::new,
+                OdLagnaChoosePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                ProtectionManageOpenPacket.class,
+                ProtectionManageOpenPacket::encode,
+                ProtectionManageOpenPacket::new,
+                ProtectionManageOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                ProtectionManageListPacket.class,
+                ProtectionManageListPacket::encode,
+                ProtectionManageListPacket::new,
+                ProtectionManageListPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                ProtectionManageTogglePacket.class,
+                ProtectionManageTogglePacket::encode,
+                ProtectionManageTogglePacket::new,
+                ProtectionManageTogglePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
                 SpiritManageOpenPacket.class,
                 SpiritManageOpenPacket::encode,
                 SpiritManageOpenPacket::new,

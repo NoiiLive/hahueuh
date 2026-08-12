@@ -154,6 +154,24 @@ public final class TempSpirits {
         return amount - remaining;
     }
 
+    private static int rawCount(Player player) {
+        return player.getData(ModAttachments.PLAYER_TEMP_SPIRITS.get()).getList(KEY, Tag.TAG_COMPOUND).size();
+    }
+
+    public static boolean hasSchoolIn(CompoundTag tag, MagicSchool school) {
+        ListTag list = tag.getList(KEY, Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            Temp temp = Temp.load(list.getCompound(i));
+            if (temp != null && temp.school() == school) return true;
+        }
+        return false;
+    }
+
+    public static void pruneExpired(Player player) {
+        List<Temp> live = all(player);
+        if (live.size() != rawCount(player)) set(player, live);
+    }
+
     public static void regenTick(Player player) {
         List<Temp> temps = all(player);
         if (temps.isEmpty()) return;

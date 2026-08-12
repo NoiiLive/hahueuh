@@ -78,6 +78,7 @@ public enum MagicSchool {
 
     public boolean grantedBySpirit(IAttachmentHolder holder) {
         if (this == GENERAL) return false;
+        if (TempSpirits.hasSchoolIn(holder.getData(ModAttachments.PLAYER_TEMP_SPIRITS.get()), this)) return true;
         if (holder instanceof net.minecraft.world.entity.player.Player player
                 && SpiritRoster.hasSchool(SpiritData.roster(player), this)) return true;
         int named = holder.getData(ModAttachments.PLAYER_NAMED_SPIRITS.get());
