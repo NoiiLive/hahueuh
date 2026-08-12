@@ -92,7 +92,7 @@ public final class ManaOdBarHud {
     }
 
     private static ResourceLocation gateTexture(PlayerData data) {
-        GateStatus status = data.getGateStatus();
+        GateStatus status = net.noiilive.hahueuh.MagicGate.statusOf(data);
         return switch (status) {
             case OPEN -> GATE_OPEN;
             case PARTLY_OPEN -> GATE_PARTIAL;

@@ -15,14 +15,17 @@ public class VisionOfLifeGlowPacket {
     public final List<Integer> playerIds;
     public final List<Integer> witchFactorIds;
     public final List<Integer> manaIds;
+    public final List<Integer> protectionIds;
 
     public VisionOfLifeGlowPacket(List<Integer> hostileIds, List<Integer> passiveIds,
-                                  List<Integer> playerIds, List<Integer> witchFactorIds, List<Integer> manaIds) {
+                                  List<Integer> playerIds, List<Integer> witchFactorIds, List<Integer> manaIds,
+                                  List<Integer> protectionIds) {
         this.hostileIds = hostileIds;
         this.passiveIds = passiveIds;
         this.playerIds = playerIds;
         this.witchFactorIds = witchFactorIds;
         this.manaIds = manaIds;
+        this.protectionIds = protectionIds;
     }
 
     private static void writeIds(FriendlyByteBuf buf, List<Integer> ids) {
@@ -43,6 +46,7 @@ public class VisionOfLifeGlowPacket {
         this.playerIds = readIds(buf);
         this.witchFactorIds = readIds(buf);
         this.manaIds = readIds(buf);
+        this.protectionIds = readIds(buf);
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -51,13 +55,14 @@ public class VisionOfLifeGlowPacket {
         writeIds(buf, playerIds);
         writeIds(buf, witchFactorIds);
         writeIds(buf, manaIds);
+        writeIds(buf, protectionIds);
     }
 
     public static void handle(VisionOfLifeGlowPacket packet, Supplier<NetworkEvent.Context> context) {
         NetworkEvent.Context ctx = context.get();
         ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
                 ClientVisionOfLifeGlowState.set(packet.hostileIds, packet.passiveIds,
-                        packet.playerIds, packet.witchFactorIds, packet.manaIds)));
+                        packet.playerIds, packet.witchFactorIds, packet.manaIds, packet.protectionIds)));
         ctx.setPacketHandled(true);
     }
 }

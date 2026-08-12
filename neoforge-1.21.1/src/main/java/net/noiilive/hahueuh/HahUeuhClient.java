@@ -53,6 +53,10 @@ public class HahUeuhClient {
                         net.noiilive.hahueuh.client.SpiritParticle.Provider::new);
             }
         }
+        event.registerSpriteSet(ModParticles.BLOOD_DRIP.get(),
+                net.noiilive.hahueuh.client.BloodParticle.DripProvider::new);
+        event.registerSpriteSet(ModParticles.BLOOD_LAND.get(),
+                net.noiilive.hahueuh.client.BloodParticle.LandProvider::new);
     }
 
     @SubscribeEvent

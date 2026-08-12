@@ -1,9 +1,9 @@
 package net.noiilive.hahueuh;
 
 public enum NamedSpirit {
-    PUCK("puck", 95, 15, 250.0f,
+    PUCK("puck", 250.0f, true,
             MagicSchool.FIRE, MagicSchool.YIN, MagicSchool.WATER, MagicSchool.EARTH),
-    BEATRICE("beatrice", 90, 10, 150.0f,
+    BEATRICE("beatrice", 150.0f, false,
             MagicSchool.YIN, MagicSchool.WATER, MagicSchool.WIND);
 
     public final MagicSchool[] schools;
@@ -23,21 +23,37 @@ public enum NamedSpirit {
         return mask;
     }
 
-    public final int outputPercent;
-    public final int efficiencyPercent;
+    public SpiritRank rankFor(MagicSchool candidate) {
+        if (this == PUCK && candidate == MagicSchool.YIN) return SpiritRank.QUASI;
+        return SpiritRank.GREAT;
+    }
+
+    public int outputPercent() {
+        return switch (this) {
+            case PUCK -> ConfigSpirit.PUCK_GATE_OUTPUT_PERCENT.get();
+            case BEATRICE -> ConfigSpirit.BEATRICE_GATE_OUTPUT_PERCENT.get();
+        };
+    }
+
+    public int efficiencyPercent() {
+        return switch (this) {
+            case PUCK -> ConfigSpirit.PUCK_GATE_EFFICIENCY_PERCENT.get();
+            case BEATRICE -> ConfigSpirit.BEATRICE_GATE_EFFICIENCY_PERCENT.get();
+        };
+    }
 
     public final float baseHealth;
 
     public final String id;
     public final String translationKey;
 
-    NamedSpirit(String id, int outputPercent, int efficiencyPercent, float baseHealth,
-                MagicSchool... schools) {
+    public final boolean usesAnchor;
+
+    NamedSpirit(String id, float baseHealth, boolean usesAnchor, MagicSchool... schools) {
+        this.usesAnchor = usesAnchor;
         this.baseHealth = baseHealth;
         this.schools = schools;
         this.school = schools[0];
-        this.outputPercent = outputPercent;
-        this.efficiencyPercent = efficiencyPercent;
         this.id = id;
         this.translationKey = "hahueuh.spirit.named." + id;
     }

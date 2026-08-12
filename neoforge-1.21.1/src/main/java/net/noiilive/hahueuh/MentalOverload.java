@@ -46,7 +46,7 @@ public final class MentalOverload {
             return;
         }
 
-        int remainingCooldown = player.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(player) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             player.displayClientMessage(Component.translatable("hahueuh.message.mental_overload_cooldown", seconds)
@@ -101,7 +101,7 @@ public final class MentalOverload {
     }
 
     private void startCooldown(ServerPlayer player) {
-        if (server == null || player.isCreative()) return;
+        if (server == null || PlayerExemptions.skipsCooldowns(player)) return;
         int cooldownSeconds = ConfigGreed.MENTAL_OVERLOAD_COOLDOWN_SECONDS.getAsInt();
         if (cooldownSeconds <= 0) return;
         cooldownUntilTick.put(player.getUUID(), server.getTickCount() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(player.getUUID(), cooldownSeconds * 20));

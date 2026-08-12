@@ -6,6 +6,7 @@ import com.google.gson.reflect.TypeToken;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
+import net.noiilive.hahueuh.HahUeuhAbilities;
 import net.noiilive.hahueuh.network.AbilitySlotsData;
 import org.slf4j.Logger;
 
@@ -40,7 +41,7 @@ public final class AbilitySlotsManager {
             if (raw == null) return;
             raw.forEach((key, value) -> {
                 try {
-                    data.put(UUID.fromString(key), value);
+                    data.put(UUID.fromString(key), migrate(value));
                 } catch (IllegalArgumentException e) {
                     LOGGER.warn("Ignoring malformed ability-slots UUID '{}'", key);
                 }
@@ -70,6 +71,18 @@ public final class AbilitySlotsManager {
         } catch (IOException e) {
             LOGGER.error("Failed to save ability slot bindings to {}", filePath, e);
         }
+    }
+
+    private static StoredSlots migrate(StoredSlots stored) {
+        if (stored == null || stored.slots == null) return stored;
+        for (int i = 0; i < stored.slots.length; i++) {
+            String raw = stored.slots[i];
+            if (raw == null || raw.isEmpty()) continue;
+            if (raw.equals(HahUeuhAbilities.LEGACY_SPIRIT_RENAME.toString())) {
+                stored.slots[i] = HahUeuhAbilities.SPIRIT_MANAGE.toString();
+            }
+        }
+        return stored;
     }
 
     private static final class StoredSlots {

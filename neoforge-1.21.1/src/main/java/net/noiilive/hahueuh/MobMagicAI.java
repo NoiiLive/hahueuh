@@ -43,6 +43,18 @@ public final class MobMagicAI {
         if (!MobMagic.isMagicUser(mob)) return;
 
         if (mob.tickCount % 20 == 0) MobMagic.chargeTick(mob);
+
+        LivingEntity current = mob.getTarget();
+        if (current != null && MobMagic.isProtectedTarget(mob, current)) {
+            mob.setTarget(null);
+            current = null;
+        }
+        if (mob instanceof net.minecraft.world.entity.TamableAnimal tamed && tamed.isOrderedToSit()) {
+            if (current != null) mob.setTarget(null);
+            casting.cancel(mob);
+            return;
+        }
+
         casting.tick(mob);
         expireRetaliation(level, mob);
         if (casting.isCasting(mob)) return;
@@ -100,10 +112,12 @@ public final class MobMagicAI {
         casting.cancel(mob);
 
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == mob) return;
+        if (MobMagic.isProtectedTarget(mob, attacker)) return;
         int seconds = ConfigMagic.MOB_MAGIC_RETALIATION_SECONDS.getAsInt();
         if (seconds <= 0 || hasNativeTargetGoal(mob)) return;
 
         ensureRetaliationGoal(mob);
+        MobAbilityAI.ensureMeleeRetaliation(mob);
         retaliationUntilTick.put(mob.getUUID(), level.getServer().getTickCount() + seconds * 20);
         LivingEntity current = mob.getTarget();
         if (current == null || !current.isAlive()) mob.setTarget(attacker);

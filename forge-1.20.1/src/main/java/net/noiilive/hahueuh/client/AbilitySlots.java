@@ -37,6 +37,22 @@ public final class AbilitySlots {
         hudHidden = data.hudHidden();
     }
 
+    public static void pruneUnavailable() {
+        if (net.minecraft.client.Minecraft.getInstance().player == null) return;
+        java.util.Set<ResourceLocation> authorities =
+                net.noiilive.hahueuh.client.gui.AbilityMenuScreen.availableAuthorities();
+        boolean changed = false;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            ResourceLocation id = slots[i];
+            if (id == null) continue;
+            Ability ability = AbilityRegistry.get(id).orElse(null);
+            if (ability == null || authorities.contains(ability.authorityId())) continue;
+            slots[i] = null;
+            changed = true;
+        }
+        if (changed) syncToServer();
+    }
+
     public static Ability get(int index) {
         ResourceLocation id = slots[index];
         if (id == null) return null;

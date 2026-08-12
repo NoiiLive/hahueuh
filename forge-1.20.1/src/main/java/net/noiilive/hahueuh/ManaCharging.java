@@ -55,7 +55,7 @@ public final class ManaCharging {
 
             if (defectiveVariantOf(player) == GateDefectiveVariant.NO_ABSORPTION) continue;
             if (!charging.contains(player.getUUID())) continue;
-            if (PlayerData.get(player).getGateStatus() == GateStatus.DESTROYED) {
+            if (MagicGate.statusOf(PlayerData.get(player)) == GateStatus.DESTROYED) {
                 if (secondTick) {
                     player.displayClientMessage(Component.translatable("hahueuh.message.spell_gate_destroyed")
                             .withStyle(ChatFormatting.DARK_GRAY), true);
@@ -94,7 +94,7 @@ public final class ManaCharging {
 
     private static GateDefectiveVariant defectiveVariantOf(ServerPlayer player) {
         PlayerData data = PlayerData.get(player);
-        if (data.getGateStatus() != GateStatus.DEFECTIVE) return null;
+        if (MagicGate.statusOf(data) != GateStatus.DEFECTIVE) return null;
         return GateDefectiveVariant.byOrdinal(data.getGateDefectiveVariant());
     }
 

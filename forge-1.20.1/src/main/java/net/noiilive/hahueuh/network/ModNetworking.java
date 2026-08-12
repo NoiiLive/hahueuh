@@ -42,22 +42,130 @@ public final class ModNetworking {
                 SpiritOfferReplyPacket::handle);
 
         CHANNEL.registerMessage(packetId++,
-                SpiritRenameOpenPacket.class,
-                SpiritRenameOpenPacket::encode,
-                SpiritRenameOpenPacket::new,
-                SpiritRenameOpenPacket::handle);
+                SwiftRunningPeakPacket.class,
+                SwiftRunningPeakPacket::encode,
+                SwiftRunningPeakPacket::new,
+                SwiftRunningPeakPacket::handle);
 
         CHANNEL.registerMessage(packetId++,
-                SpiritRenameListPacket.class,
-                SpiritRenameListPacket::encode,
-                SpiritRenameListPacket::new,
-                SpiritRenameListPacket::handle);
+                SwiftRunningClimbPacket.class,
+                SwiftRunningClimbPacket::encode,
+                SwiftRunningClimbPacket::new,
+                SwiftRunningClimbPacket::handle);
 
         CHANNEL.registerMessage(packetId++,
-                SpiritRenameApplyPacket.class,
-                SpiritRenameApplyPacket::encode,
-                SpiritRenameApplyPacket::new,
-                SpiritRenameApplyPacket::handle);
+                SwiftRunningClimbStatePacket.class,
+                SwiftRunningClimbStatePacket::encode,
+                SwiftRunningClimbStatePacket::new,
+                SwiftRunningClimbStatePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                RevitalizePacket.class,
+                RevitalizePacket::encode,
+                RevitalizePacket::new,
+                RevitalizePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                TempStatsPacket.class,
+                TempStatsPacket::encode,
+                TempStatsPacket::new,
+                TempStatsPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                PhoenixRevivePacket.class,
+                PhoenixRevivePacket::encode,
+                PhoenixRevivePacket::new,
+                PhoenixRevivePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                PhoenixReviveOpenPacket.class,
+                PhoenixReviveOpenPacket::encode,
+                PhoenixReviveOpenPacket::new,
+                PhoenixReviveOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                ImpartKnowledgePacket.class,
+                ImpartKnowledgePacket::encode,
+                ImpartKnowledgePacket::new,
+                ImpartKnowledgePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                TutoringPacket.class,
+                TutoringPacket::encode,
+                TutoringPacket::new,
+                TutoringPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                AirDashPacket.class,
+                AirDashPacket::encode,
+                AirDashPacket::new,
+                AirDashPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                JudgePacket.class,
+                JudgePacket::encode,
+                JudgePacket::new,
+                JudgePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                UsurpPacket.class,
+                UsurpPacket::encode,
+                UsurpPacket::new,
+                UsurpPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                CloseWoundPacket.class,
+                CloseWoundPacket::encode,
+                CloseWoundPacket::new,
+                CloseWoundPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                OpenWoundPacket.class,
+                OpenWoundPacket::encode,
+                OpenWoundPacket::new,
+                OpenWoundPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                TelepathySendPacket.class,
+                TelepathySendPacket::encode,
+                TelepathySendPacket::new,
+                TelepathySendPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                TemporaryContractOpenPacket.class,
+                TemporaryContractOpenPacket::encode,
+                TemporaryContractOpenPacket::new,
+                TemporaryContractOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritManageOpenPacket.class,
+                SpiritManageOpenPacket::encode,
+                SpiritManageOpenPacket::new,
+                SpiritManageOpenPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritManageListPacket.class,
+                SpiritManageListPacket::encode,
+                SpiritManageListPacket::new,
+                SpiritManageListPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritManageRenamePacket.class,
+                SpiritManageRenamePacket::encode,
+                SpiritManageRenamePacket::new,
+                SpiritManageRenamePacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritManageSeverPacket.class,
+                SpiritManageSeverPacket::encode,
+                SpiritManageSeverPacket::new,
+                SpiritManageSeverPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SpiritManageTogglePacket.class,
+                SpiritManageTogglePacket::encode,
+                SpiritManageTogglePacket::new,
+                SpiritManageTogglePacket::handle);
 
         CHANNEL.registerMessage(packetId++,
                 SpiritBindOpenPacket.class,
@@ -292,6 +400,12 @@ public final class ModNetworking {
                 VisionOfDangerHighlightPacket::encode,
                 VisionOfDangerHighlightPacket::new,
                 VisionOfDangerHighlightPacket::handle);
+
+        CHANNEL.registerMessage(packetId++,
+                SwordSaintGlowPacket.class,
+                SwordSaintGlowPacket::encode,
+                SwordSaintGlowPacket::new,
+                SwordSaintGlowPacket::handle);
 
         CHANNEL.registerMessage(packetId++,
                 VisionOfDangerTogglePacket.class,

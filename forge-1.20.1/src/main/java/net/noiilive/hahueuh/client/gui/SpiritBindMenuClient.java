@@ -18,5 +18,6 @@ public final class SpiritBindMenuClient {
             entries.add(Component.literal(entry));
         }
         SpiritBindContainerScreen.setEntries(entries);
+        SpiritBindContainerScreen.setStats(packet.stats());
     }
 }

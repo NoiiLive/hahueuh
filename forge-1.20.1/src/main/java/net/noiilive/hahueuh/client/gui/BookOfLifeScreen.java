@@ -41,6 +41,9 @@ public final class BookOfLifeScreen extends BookPageScreen {
     private static final ResourceLocation STAT_BAR_FULL =
             new ResourceLocation(HahUeuh.MODID, "textures/gui/stat_bar_full.png");
 
+    private static final int STAT_BOOSTED_COLOR = 0xFF4C7A32;
+    private static final int STAT_REDUCED_COLOR = 0xFF9B3B2C;
+
     private static final int STAT_BAR_W = 108;
     private static final int STAT_BAR_H = 7;
 
@@ -110,8 +113,9 @@ public final class BookOfLifeScreen extends BookPageScreen {
 
     private List<Component> buildGateTooltip(LocalPlayer player, Component gateText) {
         PlayerData data = ClientPlayerData.of(player);
-        int output = data.getGateOutput() < 0 ? 0 : StatBonuses.effectiveGateOutput(data);
-        int efficiency = data.getGateEfficiency() < 0 ? 0 : StatBonuses.effectiveGateEfficiency(data);
+        boolean rolled = data.getGateOutput() >= 0 || net.noiilive.hahueuh.Sorcery.heldBy(data);
+        int output = rolled ? StatBonuses.effectiveGateOutput(data) : 0;
+        int efficiency = rolled ? StatBonuses.effectiveGateEfficiency(data) : 0;
         int strain = data.getGateStrain();
 
         int damagedThreshold = net.noiilive.hahueuh.network.ClientConfigValues.gateStrainDamaged();
@@ -121,7 +125,10 @@ public final class BookOfLifeScreen extends BookPageScreen {
                 : strain >= damagedThreshold / 2 ? ChatFormatting.YELLOW
                 : ChatFormatting.GREEN;
 
-        return List.of(
+        int baseOutput = rolled ? net.noiilive.hahueuh.MagicGate.baseOutput(data) : 0;
+        int baseEfficiency = rolled ? net.noiilive.hahueuh.MagicGate.baseEfficiency(data) : 0;
+
+        List<Component> lines = new java.util.ArrayList<>(List.of(
                 gateText.copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                 Component.translatable("hahueuh.gui.book_of_life.tooltip_output", output)
                         .withStyle(ChatFormatting.AQUA),
@@ -129,7 +136,12 @@ public final class BookOfLifeScreen extends BookPageScreen {
                         .withStyle(ChatFormatting.LIGHT_PURPLE),
                 Component.translatable("hahueuh.gui.book_of_life.tooltip_strain", strain)
                         .withStyle(strainColor)
-        );
+        ));
+        if (output != baseOutput || efficiency != baseEfficiency) {
+            lines.add(Component.translatable("hahueuh.gui.book_of_life.tooltip_gate_base",
+                    baseOutput, baseEfficiency).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        return lines;
     }
 
     private Component[] buildInfoFields(LocalPlayer player) {
@@ -140,7 +152,7 @@ public final class BookOfLifeScreen extends BookPageScreen {
         PlayerData data = ClientPlayerData.of(player);
         PlayerRace race = data.getRace();
         int age = data.getAge();
-        GateStatus gate = data.getGateStatus();
+        GateStatus gate = net.noiilive.hahueuh.MagicGate.statusOf(data);
         int manaCurrent = data.getManaCurrent();
         int manaMax = BookOfLifeStats.maxMana(data);
         int odCurrent = data.getOdCurrent();
@@ -178,24 +190,38 @@ public final class BookOfLifeScreen extends BookPageScreen {
     }
 
     private List<Component> buildStatTooltip(LocalPlayer player, PlayerStat stat) {
-        StatEntry entry = ClientPlayerData.of(player).getStats().get(stat);
+        StatEntry entry = StatBonuses.entry(ClientPlayerData.of(player), stat);
         int perLevel = Math.max(1, net.noiilive.hahueuh.network.ClientConfigValues.statProgressPerLevel());
         int cap = StatBonuses.levelCap(entry);
         boolean maxed = StatBonuses.atCap(entry);
 
-        return List.of(
+        boolean statsOff = !net.noiilive.hahueuh.network.ClientConfigValues.statsEnabled();
+        int temporary = net.noiilive.hahueuh.network.ClientTempStats.bonus(stat);
+        java.util.List<Component> lines = new java.util.ArrayList<>(List.of(
                 Component.translatable(stat.translationKey).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                maxed
+                statsOff
+                        ? Component.translatable("hahueuh.gui.book_of_life.stats_disabled").withStyle(ChatFormatting.RED)
+                        : maxed
                         ? Component.translatable("hahueuh.gui.book_of_life.stat_maxed").withStyle(ChatFormatting.GREEN)
                         : Component.translatable("hahueuh.gui.book_of_life.stat_progress",
                                 entry.progress(), perLevel).withStyle(ChatFormatting.AQUA),
-                Component.translatable("hahueuh.gui.book_of_life.stat_level", entry.level(), cap)
+                Component.translatable(temporary != 0
+                                ? "hahueuh.gui.book_of_life.stat_level_boosted"
+                                : "hahueuh.gui.book_of_life.stat_level",
+                        Math.max(0, entry.level() + temporary), cap)
                         .withStyle(ChatFormatting.YELLOW),
                 Component.translatable("hahueuh.gui.book_of_life.stat_proficiency", entry.proficiency())
                         .withStyle(ChatFormatting.LIGHT_PURPLE),
                 Component.translatable("hahueuh.gui.book_of_life.stat_capacity", entry.capacity())
                         .withStyle(ChatFormatting.LIGHT_PURPLE)
-        );
+        ));
+        if (temporary != 0) {
+            lines.add(Component.translatable("hahueuh.gui.book_of_life.stat_trained", entry.level())
+                    .withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("hahueuh.gui.book_of_life.stat_temporary", temporary)
+                    .withStyle(temporary > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+        }
+        return lines;
     }
 
     private void renderStats(GuiGraphics graphics, LocalPlayer player) {
@@ -210,9 +236,12 @@ public final class BookOfLifeScreen extends BookPageScreen {
             int row = stat.ordinal();
             StatEntry entry = stats.get(stat);
 
-            drawAligned(graphics, Component.translatable("hahueuh.gui.book_of_life.stat_line",
-                            Component.translatable(stat.translationKey), entry.level()),
-                    left + STAT_TEXT_X, top + STAT_TEXT_Y0 + row * STAT_ROW_STEP, Align.CENTER);
+            int temporary = net.noiilive.hahueuh.network.ClientTempStats.bonus(stat);
+            Component line = Component.translatable("hahueuh.gui.book_of_life.stat_line",
+                    Component.translatable(stat.translationKey), Math.max(0, entry.level() + temporary));
+            int color = temporary > 0 ? STAT_BOOSTED_COLOR : temporary < 0 ? STAT_REDUCED_COLOR : TEXT_COLOR;
+            drawAligned(graphics, line, left + STAT_TEXT_X, top + STAT_TEXT_Y0 + row * STAT_ROW_STEP,
+                    Align.CENTER, color, TEXT_SHADOW_COLOR);
 
             int barX = left + STAT_BAR_X;
             int barY = top + STAT_BAR_Y0 + row * STAT_ROW_STEP;

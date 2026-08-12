@@ -34,5 +34,8 @@ public final class ModEffects {
     public static final RegistryObject<MobEffect> LEASHED = MOB_EFFECTS.register("leashed",
             () -> new LeashedEffect(MobEffectCategory.HARMFUL, 0x6A3FA0));
 
+    public static final RegistryObject<MobEffect> ETERNAL_BLEEDING = MOB_EFFECTS.register("bleed",
+            () -> new EternalBleedingEffect(MobEffectCategory.HARMFUL, 0x8B0000));
+
     private ModEffects() {}
 }

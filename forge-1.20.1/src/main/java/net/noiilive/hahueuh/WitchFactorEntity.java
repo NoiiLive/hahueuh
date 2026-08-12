@@ -140,13 +140,17 @@ public final class WitchFactorEntity extends PathfinderMob {
         double bestDistSqr = Double.MAX_VALUE;
         for (ServerPlayer candidate : serverLevel.getServer().getPlayerList().getPlayers()) {
             if (candidate.level() != serverLevel) continue;
+            if (candidate.isSpectator() || !candidate.isAlive()) continue;
             UUID candidateUuid = candidate.getUUID();
             boolean eligible = switch (assignedAuthority) {
-                case SLOTH -> am.canUseSloth(candidateUuid) && !am.hasWitchFactorSloth(candidateUuid);
-                case GREED -> am.canUseGreed(candidateUuid) && !am.hasWitchFactorGreed(candidateUuid);
+                case SLOTH -> !am.hasWitchFactorSloth(candidateUuid);
+                case GREED -> !am.hasWitchFactorGreed(candidateUuid);
                 case NONE -> false;
             };
             if (eligible && !am.isSageCandidate(candidateUuid) && am.hasOtherWitchFactor(candidateUuid, assignedAuthority)) {
+                eligible = false;
+            }
+            if (eligible && !DivineProtections.held(candidate).isEmpty()) {
                 eligible = false;
             }
             if (!eligible) continue;

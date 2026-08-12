@@ -87,7 +87,7 @@ public final class MaterialPhase {
             return;
         }
 
-        int remainingCooldown = player.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(player) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             player.displayClientMessage(Component.translatable("hahueuh.message.material_phase_cooldown", seconds)
@@ -107,7 +107,7 @@ public final class MaterialPhase {
         if (!active.remove(uuid)) return;
         removeDamageBuff(player);
         ModNetworking.sendToPlayer(player, new MaterialPhaseStatePacket(false));
-        if (startCooldown && !player.isCreative()) {
+        if (startCooldown && !PlayerExemptions.skipsCooldowns(player)) {
             int cooldownSeconds = ConfigGreed.MATERIAL_PHASE_COOLDOWN_SECONDS.get();
             if (cooldownSeconds > 0) {
                 cooldownUntilTick.put(uuid, server.getTickCount() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(uuid, cooldownSeconds * 20));

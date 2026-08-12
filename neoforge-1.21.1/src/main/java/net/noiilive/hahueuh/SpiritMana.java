@@ -12,33 +12,33 @@ public final class SpiritMana {
 
     public static int poolFor(SpiritRank rank) {
         return switch (rank) {
-            case LESSER -> ConfigMagic.SPIRIT_POOL_LESSER.getAsInt();
-            case QUASI -> ConfigMagic.SPIRIT_POOL_QUASI.getAsInt();
-            case NORMAL -> ConfigMagic.SPIRIT_POOL_NORMAL.getAsInt();
-            case GREAT -> ConfigMagic.SPIRIT_POOL_GREAT.getAsInt();
+            case LESSER -> ConfigSpirit.SPIRIT_POOL_LESSER.getAsInt();
+            case QUASI -> ConfigSpirit.SPIRIT_POOL_QUASI.getAsInt();
+            case NORMAL -> ConfigSpirit.SPIRIT_POOL_NORMAL.getAsInt();
+            case GREAT -> ConfigSpirit.SPIRIT_POOL_GREAT.getAsInt();
         };
     }
 
     public static int gatePercentFor(SpiritRank rank) {
         return switch (rank) {
-            case LESSER -> 10;
-            case QUASI -> 20;
-            case NORMAL -> 50;
-            case GREAT -> 70;
+            case LESSER -> ConfigSpirit.SPIRIT_GATE_PERCENT_LESSER.getAsInt();
+            case QUASI -> ConfigSpirit.SPIRIT_GATE_PERCENT_QUASI.getAsInt();
+            case NORMAL -> ConfigSpirit.SPIRIT_GATE_PERCENT_NORMAL.getAsInt();
+            case GREAT -> ConfigSpirit.SPIRIT_GATE_PERCENT_GREAT.getAsInt();
         };
     }
 
     public static int spellCapFor(SpiritRank rank) {
         return switch (rank) {
-            case LESSER -> ConfigMagic.SPIRIT_SPELL_CAP_LESSER.getAsInt();
-            case QUASI -> ConfigMagic.SPIRIT_SPELL_CAP_QUASI.getAsInt();
-            case NORMAL -> ConfigMagic.SPIRIT_SPELL_CAP_NORMAL.getAsInt();
-            case GREAT -> ConfigMagic.SPIRIT_SPELL_CAP_GREAT.getAsInt();
+            case LESSER -> ConfigSpirit.SPIRIT_SPELL_CAP_LESSER.getAsInt();
+            case QUASI -> ConfigSpirit.SPIRIT_SPELL_CAP_QUASI.getAsInt();
+            case NORMAL -> ConfigSpirit.SPIRIT_SPELL_CAP_NORMAL.getAsInt();
+            case GREAT -> ConfigSpirit.SPIRIT_SPELL_CAP_GREAT.getAsInt();
         };
     }
 
     public static int gateShare(SpiritRank rank, int max) {
-        return Math.max(1, Math.round(max * gatePercentFor(rank) / 100.0f));
+        return Math.max(1, (int) (max * gatePercentFor(rank) / 100.0));
     }
 
     public static int capacity(Player player, MagicSchool school) {
@@ -47,7 +47,7 @@ public final class SpiritMana {
             SpiritAnchorData data = SpiritAnchor.read(stack);
             if (data != null && !data.isNamed() && data.school() == school) total += data.capacity();
         }
-        return total;
+        return total + TempSpirits.capacity(player, school);
     }
 
     public static int current(Player player, MagicSchool school) {
@@ -56,7 +56,7 @@ public final class SpiritMana {
             SpiritAnchorData data = SpiritAnchor.read(stack);
             if (data != null && !data.isNamed() && data.school() == school) total += Math.min(data.mana(), data.capacity());
         }
-        return total;
+        return total + TempSpirits.current(player, school);
     }
 
     public static int spiritCount(Player player, MagicSchool school) {
@@ -65,15 +65,15 @@ public final class SpiritMana {
             SpiritAnchorData data = SpiritAnchor.read(stack);
             if (data != null && !data.isNamed() && data.school() == school) count++;
         }
-        return count;
+        return count + TempSpirits.count(player, school);
     }
 
     public static int outputOf(Player player, MagicSchool school) {
-        return Math.max(1, gateTotal(player, school, true) / 2);
+        return Math.max(1, gateTotal(player, school, true));
     }
 
     public static int efficiencyOf(Player player, MagicSchool school) {
-        return Math.max(1, gateTotal(player, school, false) / 2);
+        return Math.max(1, gateTotal(player, school, false));
     }
 
     private static int gateTotal(Player player, MagicSchool school, boolean output) {
@@ -84,7 +84,7 @@ public final class SpiritMana {
                 total += output ? data.output() : data.efficiency();
             }
         }
-        return total;
+        return total + TempSpirits.gateTotal(player, school, output);
     }
 
     public static int drain(Player player, MagicSchool school, int amount) {
@@ -101,18 +101,23 @@ public final class SpiritMana {
             SpiritAnchor.write(stack, SpiritLevels.award(player, spent, SpiritLevels.progressForMana(taken)));
             remaining -= taken;
         }
+        if (remaining > 0) remaining -= TempSpirits.drain(player, school, remaining);
         return amount - remaining;
     }
 
     public static void regenTick(Player player) {
         double percent = ConfigMagic.MANA_CHARGE_PERCENT_PER_SECOND.get() / 100.0;
-        boolean puckHome = PuckAnchor.isHome(player);
         net.minecraft.world.level.chunk.LevelChunk chunk =
                 player.level().getChunkAt(player.blockPosition());
         for (ItemStack stack : SpiritAnchor.carriedAnchors(player)) {
             SpiritAnchorData data = SpiritAnchor.read(stack);
             if (data == null) continue;
-            if (data.named() == NamedSpirit.PUCK && !puckHome) continue;
+            if (data.named() == NamedSpirit.PUCK) {
+                if (player instanceof net.minecraft.server.level.ServerPlayer served) {
+                    PuckSiphon.tick(served, stack, data);
+                }
+                continue;
+            }
             int capacity = data.capacity();
             int have = Math.min(data.mana(), capacity);
             if (have >= capacity) continue;
@@ -121,6 +126,7 @@ public final class SpiritMana {
             if (gain <= 0) continue;
             SpiritAnchor.write(stack, data.withMana(have + gain));
         }
+        TempSpirits.regenTick(player);
     }
 
     public static List<MagicSchool> carriedSchools(Player player) {

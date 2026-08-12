@@ -27,6 +27,7 @@ public final class VisionOfLifeGlowRenderer {
     private static final int[] PLAYER_COLOR = {255, 255, 255, 255};
     private static final int[] WITCH_FACTOR_COLOR = {180, 60, 220, 255};
     private static final int[] MANA_COLOR = {0, 229, 229, 255};
+    private static final int[] PROTECTION_COLOR = {229, 221, 0, 255};
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
@@ -43,10 +44,11 @@ public final class VisionOfLifeGlowRenderer {
         mc.levelRenderer.requestOutlineEffect();
         OutlineBufferSource outlineSource = mc.renderBuffers().outlineBufferSource();
 
-        drawCategory(ClientVisionOfLifeGlowState.mana(), MANA_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
         drawCategory(ClientVisionOfLifeGlowState.hostile(), HOSTILE_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
         drawCategory(ClientVisionOfLifeGlowState.passive(), PASSIVE_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
         drawCategory(ClientVisionOfLifeGlowState.player(), PLAYER_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
+        drawCategory(ClientVisionOfLifeGlowState.mana(), MANA_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
+        drawCategory(ClientVisionOfLifeGlowState.protection(), PROTECTION_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
         drawCategory(ClientVisionOfLifeGlowState.witchFactor(), WITCH_FACTOR_COLOR, level, mc, pt, cam, pose, dispatcher, outlineSource);
     }
 

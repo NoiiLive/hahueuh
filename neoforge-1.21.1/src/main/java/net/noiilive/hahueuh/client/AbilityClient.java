@@ -62,6 +62,8 @@ public final class AbilityClient {
             return;
         }
 
+        if (player.tickCount % 20 == 0) AbilitySlots.pruneUnavailable();
+
         while (OPEN_GUI_KEY.consumeClick()) {
             if (mc.screen instanceof net.noiilive.hahueuh.client.gui.BookPageScreen) {
                 mc.setScreen(null);
@@ -129,6 +131,22 @@ public final class AbilityClient {
         net.noiilive.hahueuh.network.ClientLionsHeartState.updateFloor(
                 player.getY(), player.onGround(), onRealGround,
                 mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), player.isUnderWater());
+        net.noiilive.hahueuh.network.ClientCloudsState.updateFloor(
+                net.noiilive.hahueuh.Clouds.canWalk(player),
+                player.getY(), player.onGround(), onRealGround,
+                mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), player.isUnderWater());
+        spawnCloudParticles(player);
+    }
+
+    private static void spawnCloudParticles(net.minecraft.client.player.LocalPlayer player) {
+        if (!net.noiilive.hahueuh.network.ClientCloudsState.isWalking()) return;
+        double width = player.getBbWidth();
+        for (int i = 0; i < 2; i++) {
+            double px = player.getX() + (player.getRandom().nextDouble() - 0.5) * width;
+            double pz = player.getZ() + (player.getRandom().nextDouble() - 0.5) * width;
+            player.level().addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                    px, player.getY() + 0.05, pz, 0.0, 0.0, 0.0);
+        }
     }
 
     public static void resetChargeManaState() {

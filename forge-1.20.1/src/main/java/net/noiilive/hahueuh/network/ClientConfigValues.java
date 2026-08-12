@@ -72,4 +72,9 @@ public final class ClientConfigValues {
         ConfigSyncPacket p = synced;
         return p != null ? p.statProgressPerLevel : ConfigPlayer.STAT_PROGRESS_PER_LEVEL.get();
     }
+
+    public static boolean statsEnabled() {
+        ConfigSyncPacket p = synced;
+        return p != null ? p.statsEnabled : ConfigPlayer.STATS_ENABLED.get();
+    }
 }

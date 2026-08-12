@@ -17,6 +17,7 @@ public final class WitchFactorGrant {
 
     public static void grant(ServerPlayer player, WitchFactorAuthority authority) {
         if (authority == WitchFactorAuthority.NONE) return;
+        if (OdLagna.refusesWitchFactor(player)) return;
         PlayerAuthorityManager am = HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager();
         UUID uuid = player.getUUID();
         MinecraftServer server = player.serverLevel().getServer();
@@ -46,6 +47,7 @@ public final class WitchFactorGrant {
             }
             case NONE -> {}
         }
+        DivineProtections.stripForWitchFactor(player);
         HahUeuh.SNAPSHOT_MANAGER.sendAuthoritiesTo(player);
     }
 

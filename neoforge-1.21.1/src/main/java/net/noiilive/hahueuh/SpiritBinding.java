@@ -16,7 +16,7 @@ public final class SpiritBinding {
         List<SpiritAnchorData> out = new ArrayList<>();
 
         for (NamedSpirit spirit : NamedSpirit.values()) {
-            if (SpiritContracts.hasNamed(named, spirit)
+            if (spirit.usesAnchor && SpiritContracts.hasNamed(named, spirit)
                     && countBound(player, spirit.school, null, spirit) == 0) {
                 out.add(SpiritAnchorData.named(spirit, 0));
             }
@@ -68,9 +68,14 @@ public final class SpiritBinding {
             return;
         }
         java.util.List<String> names = new java.util.ArrayList<>();
-        for (SpiritAnchorData option : options) names.add(option.displayName().getString());
+        java.util.List<Integer> stats = new java.util.ArrayList<>();
+        for (SpiritAnchorData option : options) {
+            names.add(option.displayName().getString());
+            SpiritStats.append(stats, option.school(), option.rank(), option.named(),
+                    option.level(), option.exp());
+        }
         rememberOffer(player, options, net.minecraft.world.InteractionHand.MAIN_HAND);
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new net.noiilive.hahueuh.network.SpiritBindMenuPayload(names));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new net.noiilive.hahueuh.network.SpiritBindMenuPayload(names, stats));
         player.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 (id, inv, p) -> new net.noiilive.hahueuh.menu.SpiritBindMenu(id, inv),
                 net.minecraft.network.chat.Component.translatable("hahueuh.screen.bind_spirit")));

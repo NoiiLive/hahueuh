@@ -8,7 +8,7 @@ public final class SpiritLevels {
     }
 
     public static int maxLevel() {
-        return Math.max(1, ConfigMagic.SPIRIT_LEVEL_MAX.get());
+        return Math.max(1, ConfigSpirit.SPIRIT_LEVEL_MAX.get());
     }
 
     public static int progressPerLevel() {
@@ -18,9 +18,9 @@ public final class SpiritLevels {
     public static int floorFor(SpiritRank rank) {
         return switch (rank) {
             case LESSER -> 1;
-            case QUASI -> ConfigMagic.SPIRIT_LEVEL_QUASI.get();
-            case NORMAL -> ConfigMagic.SPIRIT_LEVEL_NORMAL.get();
-            case GREAT -> ConfigMagic.SPIRIT_LEVEL_GREAT.get();
+            case QUASI -> ConfigSpirit.SPIRIT_LEVEL_QUASI.get();
+            case NORMAL -> ConfigSpirit.SPIRIT_LEVEL_NORMAL.get();
+            case GREAT -> ConfigSpirit.SPIRIT_LEVEL_GREAT.get();
         };
     }
 

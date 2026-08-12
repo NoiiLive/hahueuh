@@ -103,12 +103,14 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
                     SpiritRevocations revocations = SpiritRevocations.get(server);
                     if (revocations.isRevoked(this.getOwnerUUID())) {
                         revocations.clear(this.getOwnerUUID());
+                        SpiritRecall.forget(this);
                         this.discard();
                         return;
                     }
                     net.minecraft.server.level.ServerPlayer owner =
                             server.getPlayerList().getPlayer(this.getOwnerUUID());
                     if (owner != null && !SpiritArts.holdsNamed(owner, NamedSpirit.BEATRICE)) {
+                        SpiritRecall.forget(this);
                         this.discard();
                         return;
                     }
@@ -117,6 +119,10 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
         }
         if (!this.level().isClientSide && this.tickCount % 20 == 0) {
             tryTeleportToContractor();
+        }
+        if (!this.level().isClientSide) {
+            SpiritRecall.noteEvery(this);
+            manaBand = SpiritChatter.tick(this, NamedSpirit.BEATRICE, manaBand);
         }
         if (this.level().isClientSide) {
             if (isSittingPose()) {
@@ -129,23 +135,12 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
         }
     }
 
+    private int manaBand = -1;
+
     private void tryTeleportToContractor() {
         if (this.isOrderedToSit()) return;
-        if (!(this.getOwner() instanceof Player owner) || owner.level() != this.level()) return;
-        if (this.distanceToSqr(owner) < 144.0) return;
-
-        for (int attempt = 0; attempt < 10; attempt++) {
-            int x = (int) owner.getX() + this.random.nextInt(7) - 3;
-            int y = (int) owner.getY() + this.random.nextInt(3) - 1;
-            int z = (int) owner.getZ() + this.random.nextInt(7) - 3;
-            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-            if (!this.level().getBlockState(pos.below()).isSolidRender(this.level(), pos.below())) continue;
-            if (!this.level().noCollision(this,
-                    this.getBoundingBox().move(x + 0.5 - this.getX(), y - this.getY(), z + 0.5 - this.getZ()))) continue;
-            this.moveTo(x + 0.5, y, z + 0.5, this.getYRot(), this.getXRot());
-            this.navigation.stop();
-            return;
-        }
+        if (!(this.getOwner() instanceof net.minecraft.server.level.ServerPlayer owner)) return;
+        SpiritRecall.teleportToOwner(this, owner, false);
     }
 
     @Override
@@ -179,12 +174,10 @@ public class BeatriceEntity extends TamableAnimal implements ContractedSpirit {
     public void applySpiritGate() {
         setData(ModAttachments.MOB_MAGIC_ROLLED.get(), 2);
         setData(ModAttachments.MOB_MAGIC_SCHOOLS.get(), NamedSpirit.BEATRICE.schoolMask());
-        int outMax = ConfigMagic.GATE_OUTPUT_MAX.getAsInt();
-        int effMax = ConfigMagic.GATE_EFFICIENCY_MAX.getAsInt();
         setData(ModAttachments.MOB_GATE_OUTPUT.get(),
-                Math.max(1, (int) Math.round(outMax * 0.9)));
+                SpiritStats.outputFor(NamedSpirit.BEATRICE, null));
         setData(ModAttachments.MOB_GATE_EFFICIENCY.get(),
-                Math.max(1, (int) Math.round(effMax * 0.1)));
+                SpiritStats.efficiencyFor(NamedSpirit.BEATRICE, null));
     }
 
     @Override

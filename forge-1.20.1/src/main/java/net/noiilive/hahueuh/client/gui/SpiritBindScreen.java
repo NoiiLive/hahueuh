@@ -27,12 +27,14 @@ public final class SpiritBindScreen extends Screen {
     private static final int SCROLL_W = 3;
 
     private final List<Component> entries;
+    private final List<Integer> stats;
     private int scroll;
     private int hovered = -1;
 
-    public SpiritBindScreen(List<Component> entries) {
+    public SpiritBindScreen(List<Component> entries, List<Integer> stats) {
         super(Component.translatable("hahueuh.screen.bind_spirit"));
         this.entries = entries;
+        this.stats = stats;
     }
 
     private int maxScroll() {
@@ -83,6 +85,11 @@ public final class SpiritBindScreen extends Screen {
         }
 
         super.render(graphics, mouseX, mouseY, partialTick);
+
+        if (hovered >= 0) {
+            java.util.List<Component> info = SpiritTooltip.lines(stats, hovered);
+            if (!info.isEmpty()) graphics.renderComponentTooltip(this.font, info, mouseX, mouseY);
+        }
     }
 
     @Override

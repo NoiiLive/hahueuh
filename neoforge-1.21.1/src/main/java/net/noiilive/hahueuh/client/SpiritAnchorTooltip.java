@@ -24,7 +24,7 @@ public final class SpiritAnchorTooltip {
                     .withStyle(ChatFormatting.YELLOW));
         }
         event.getToolTip().add(Component.translatable("hahueuh.tooltip.anchor_mana",
-                Math.min(data.mana(), data.capacity()), data.capacity()).withStyle(ChatFormatting.AQUA));
+                data.mana(), data.capacity()).withStyle(ChatFormatting.AQUA));
         event.getToolTip().add(Component.translatable("hahueuh.tooltip.anchor_output",
                 data.output()).withStyle(ChatFormatting.GRAY));
         event.getToolTip().add(Component.translatable("hahueuh.tooltip.anchor_efficiency",

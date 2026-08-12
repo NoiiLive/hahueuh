@@ -87,7 +87,7 @@ public class SpellCasting {
 
         GateStrain.ensureRolled(player);
         PlayerData data = PlayerData.get(player);
-        if (data.getGateStatus() == GateStatus.DESTROYED) {
+        if (net.noiilive.hahueuh.MagicGate.statusOf(data) == GateStatus.DESTROYED) {
             actionBar(player, "hahueuh.message.spell_gate_destroyed", ChatFormatting.RED);
             return;
         }
@@ -117,7 +117,7 @@ public class SpellCasting {
         int lent = net.noiilive.hahueuh.SpiritSpellAccess.lentOutput(player, spell.school());
         int castOutput = ownSchool ? Math.max(output, lent) : lent;
         double ratio = (double) manaPerTick / castOutput;
-        if (!creative && ratio >= ConfigMagic.CAST_FAIL_RATIO.get()) {
+        if (!creative && !spell.ignoresGateOutput() && ratio >= ConfigMagic.CAST_FAIL_RATIO.get()) {
             if (!ownSchool) {
                 actionBar(player, "hahueuh.message.spirit_output_too_low", ChatFormatting.RED);
                 return;
@@ -149,12 +149,16 @@ public class SpellCasting {
         net.minecraft.world.entity.Mob spirit = net.noiilive.hahueuh.SpiritAssist.findSpirit(player);
         int spiritMana = 0;
         if (unfunded > 0 && spirit != null && net.noiilive.hahueuh.MobMagic.hasSchool(spirit, school)) {
-            spiritMana = net.noiilive.hahueuh.SpiritAssist.availableMana(spirit);
-            phases.add(Phase.entity(unfunded,
-                    Math.max(1, net.noiilive.hahueuh.MobMagic.output(spirit)),
-                    Math.max(1, net.noiilive.hahueuh.MobMagic.efficiency(spirit)),
-                    spirit.getUUID()));
-            unfunded = 0;
+            spiritMana = net.noiilive.hahueuh.SpiritAssist.availableMana(spirit, school);
+            int spiritOutput = Math.max(1, net.noiilive.hahueuh.SpiritAssist.outputFor(spirit, school));
+            int spiritEfficiency = Math.max(1, net.noiilive.hahueuh.SpiritAssist.efficiencyFor(spirit, school));
+            int progress = Math.min(unfunded, progressFundedBy(spiritMana, spiritEfficiency));
+            if (progress > 0) {
+                Phase entityPhase = Phase.entity(progress, spiritOutput, spiritEfficiency, spirit.getUUID());
+                entityPhase.named = net.noiilive.hahueuh.SpiritAssist.namedOf(spirit);
+                phases.add(entityPhase);
+                unfunded -= progress;
+            }
         }
 
         if (unfunded > 0) {
@@ -260,6 +264,8 @@ public class SpellCasting {
         MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         this.server = server;
+        net.noiilive.hahueuh.SpiritRecall.tick(server);
+        if (server.getTickCount() % 20 == 0) net.noiilive.hahueuh.TempSpirits.tick(server);
         if (!activeCasts.isEmpty()) tickCasts(server);
         if (!clouds.isEmpty()) tickClouds();
         if (server.getTickCount() % TICKS_PER_SECOND == 0) {
@@ -532,6 +538,7 @@ public class SpellCasting {
         final int kind;
         final net.noiilive.hahueuh.MagicSchool school;
         final UUID entityId;
+        net.noiilive.hahueuh.NamedSpirit named;
 
         private Phase(int progress, int output, int efficiency, int kind,
                       net.noiilive.hahueuh.MagicSchool school, UUID entityId) {
@@ -560,12 +567,12 @@ public class SpellCasting {
         switch (phase.kind) {
             case Phase.POOL -> {
                 int paid = net.noiilive.hahueuh.SpiritMana.drain(player, phase.school, amount);
-                if (paid < amount && ownSchool) drainReservoir(player, amount - paid);
+                if (paid < amount) drainReservoir(player, amount - paid);
             }
             case Phase.ENTITY -> {
-                int paid = net.noiilive.hahueuh.SpiritAssist.drain(
-                        net.noiilive.hahueuh.SpiritAssist.resolve(player, phase.entityId), amount);
-                if (paid < amount && ownSchool) drainReservoir(player, amount - paid);
+                int paid = net.noiilive.hahueuh.SpiritAssist.drainFor(
+                        player, phase.entityId, phase.named, amount);
+                if (paid < amount) drainReservoir(player, amount - paid);
             }
             default -> {
                 drainReservoir(player, amount);

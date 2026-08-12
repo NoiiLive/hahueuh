@@ -1,5 +1,6 @@
 package net.noiilive.hahueuh.mixin;
 
+import net.noiilive.hahueuh.network.ClientCloudsState;
 import net.noiilive.hahueuh.network.ClientLionsHeartState;
 import net.noiilive.hahueuh.network.ClientMaterialPhaseState;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,29 @@ public abstract class EntityCollideMixin {
             z = forward * cos + strafe * sin;
         }
         cir.setReturnValue(new Vec3(x, y, z));
+    }
+
+    @Inject(method = "collide", at = @At("RETURN"), cancellable = true)
+    private void hahueuh$cloudsFloor(Vec3 desired, CallbackInfoReturnable<Vec3> cir) {
+        Entity self = (Entity) (Object) this;
+        if (self != Minecraft.getInstance().player || !ClientCloudsState.isActive()
+                || ClientCloudsState.isDescending()) {
+            return;
+        }
+        Vec3 original = cir.getReturnValue();
+        if (original == null || original.y >= 0) return;
+
+        double floor = ClientCloudsState.floorLevel();
+        double currentY = self.getY();
+        double targetY = currentY + original.y;
+        if (targetY >= floor) return;
+
+        if (!ClientCloudsState.isAirWalkEnabled()) {
+            ClientCloudsState.lowerFloorLevel(targetY);
+            return;
+        }
+
+        cir.setReturnValue(new Vec3(original.x, floor - currentY, original.z));
     }
 
     @Inject(method = "collide", at = @At("RETURN"), cancellable = true)

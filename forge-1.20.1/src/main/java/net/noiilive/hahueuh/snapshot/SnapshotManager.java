@@ -11,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -147,7 +148,11 @@ public class SnapshotManager {
     private static final Set<String> MOD_METADATA_FILES = Set.of(
             "hahueuh_authority.json",
             "hahueuh_door_crossing.json",
+            "hahueuh_timer_state.txt",
+            "hahueuh_chunk_tracking.dat",
             "hahueuh_checkpoint_meta.dat");
+
+    private static final String CHUNK_TRACKING_FILE_NAME = "hahueuh_chunk_tracking.dat";
 
     private static final Codec<PalettedContainer<BlockState>> BLOCK_STATE_CODEC = PalettedContainer.codecRW(
             Block.BLOCK_STATE_REGISTRY,
@@ -195,6 +200,7 @@ public class SnapshotManager {
         final String dirName;
         WorldSnapshot snapshot;
         final Map<ResourceKey<Level>, Set<Long>> modifiedChunks = new ConcurrentHashMap<>();
+        final Map<ResourceKey<Level>, Set<Long>> capturedChunks = new ConcurrentHashMap<>();
 
         CheckpointSlot(String dirName) {
             this.dirName = dirName;
@@ -206,6 +212,7 @@ public class SnapshotManager {
 
         void resetTracking() {
             modifiedChunks.clear();
+            capturedChunks.clear();
         }
     }
 
@@ -254,12 +261,16 @@ public class SnapshotManager {
     private static final int DIMENSION_SETTLE_SECONDS = 1;
     private long suppressAutoCheckpointsUntilTick = -1;
     private String deferredCheckpointReason;
+    private String menuDeferredCheckpointReason;
+    private long menuDeferredUntilTick = -1;
     private long lastAutoCheckpointGameTick = -1;
     private final Map<UUID, ResourceKey<Level>> lastPlayerDimension = new HashMap<>();
 
     private static final int LIGHT_RESYNC_DELAY_TICKS = 4;
+    private static final int LIGHT_RESYNC_MAX_WAIT_TICKS = 20;
     private final Map<ResourceKey<Level>, Set<Long>> pendingLightResync = new HashMap<>();
     private long lightResyncAtTick = -1;
+    private long lightResyncDeadlineTick = -1;
 
     public PlayerAuthorityManager getAuthorityManager() {
         return authorityManager;
@@ -1125,8 +1136,11 @@ public class SnapshotManager {
         rollbackAtTick = -1;
         pendingLightResync.clear();
         lightResyncAtTick = -1;
+        lightResyncDeadlineTick = -1;
         suppressAutoCheckpointsUntilTick = -1;
         deferredCheckpointReason = null;
+        menuDeferredCheckpointReason = null;
+        menuDeferredUntilTick = -1;
         lastAutoCheckpointGameTick = -1;
         lastPlayerDimension.clear();
         rbd.snapshot = null;
@@ -1172,7 +1186,9 @@ public class SnapshotManager {
             LOGGER.info("Found existing checkpoint on disk — reloading metadata...");
             try {
                 rebuildSnapshotFromDisk(checkpointDir);
-                LOGGER.info("Checkpoint metadata reloaded successfully.");
+                loadChunkTracking(rbd);
+                int toppedUp = captureLoadedChunks(rbd, checkpointDir, rbd.snapshot.fileTimestamps());
+                LOGGER.info("Checkpoint metadata reloaded successfully ({} loaded chunks topped up).", toppedUp);
             } catch (Exception e) {
                 LOGGER.error("Failed to reload checkpoint from disk — will create a fresh one.", e);
                 createSnapshot(rbd, "server-start-fallback");
@@ -1186,6 +1202,7 @@ public class SnapshotManager {
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         persistTickCounter(server);
+        saveChunkTracking();
         rbd.snapshot = null;
         rbd.resetTracking();
         rbdPartialActivationTick.clear();
@@ -1206,6 +1223,50 @@ public class SnapshotManager {
         }
     }
 
+    private void saveChunkTracking() {
+        if (server == null || !rbd.isActive()) return;
+        try {
+            CompoundTag root = new CompoundTag();
+            CompoundTag modified = new CompoundTag();
+            rbd.modifiedChunks.forEach((dim, set) -> modified.put(dim.location().toString(),
+                    new LongArrayTag(set.stream().mapToLong(Long::longValue).toArray())));
+            root.put("Modified", modified);
+            CompoundTag captured = new CompoundTag();
+            rbd.capturedChunks.forEach((dim, set) -> captured.put(dim.location().toString(),
+                    new LongArrayTag(set.stream().mapToLong(Long::longValue).toArray())));
+            root.put("Captured", captured);
+            NbtIo.write(root, server.getWorldPath(LevelResource.ROOT).resolve(CHUNK_TRACKING_FILE_NAME).toFile());
+        } catch (Exception e) {
+            LOGGER.warn("Failed to persist chunk tracking state", e);
+        }
+    }
+
+    private void loadChunkTracking(CheckpointSlot slot) {
+        slot.resetTracking();
+        if (server == null) return;
+        Path file = server.getWorldPath(LevelResource.ROOT).resolve(CHUNK_TRACKING_FILE_NAME);
+        if (!Files.exists(file)) return;
+        try {
+            CompoundTag root = NbtIo.read(file.toFile());
+            if (root == null) return;
+            CompoundTag modified = root.getCompound("Modified");
+            for (String dim : modified.getAllKeys()) {
+                Set<Long> set = slot.modifiedChunks.computeIfAbsent(dimensionKey(dim),
+                        d -> ConcurrentHashMap.newKeySet());
+                for (long c : modified.getLongArray(dim)) set.add(c);
+            }
+            CompoundTag captured = root.getCompound("Captured");
+            for (String dim : captured.getAllKeys()) {
+                Set<Long> set = slot.capturedChunks.computeIfAbsent(dimensionKey(dim),
+                        d -> ConcurrentHashMap.newKeySet());
+                for (long c : captured.getLongArray(dim)) set.add(c);
+            }
+        } catch (Exception e) {
+            LOGGER.warn("Failed to load persisted chunk tracking state — rollback coverage may miss "
+                    + "chunks modified before this restart", e);
+        }
+    }
+
     private int loadPersistedTickCounter(MinecraftServer server) {
         try {
             Path path = server.getWorldPath(LevelResource.ROOT).resolve(TIMER_STATE_FILE_NAME);
@@ -1219,10 +1280,15 @@ public class SnapshotManager {
 
     private void rebuildSnapshotFromDisk(Path checkpointDir) throws IOException {
         Path metaFile = checkpointDir.resolve(META_FILE);
-        if (!Files.exists(metaFile)) return;
+        if (!Files.exists(metaFile)) {
+            throw new IOException("Checkpoint metadata file is missing — the checkpoint is incomplete "
+                    + "(likely a crash mid-capture) and cannot be trusted");
+        }
 
         CompoundTag meta = NbtIo.readCompressed(metaFile.toFile());
-        if (meta == null) return;
+        if (meta == null) {
+            throw new IOException("Checkpoint metadata file is unreadable: " + metaFile);
+        }
 
         Map<ResourceKey<Level>, List<CompoundTag>> entityData = new HashMap<>();
         CompoundTag entitiesTag = meta.getCompound("Entities");
@@ -1561,8 +1627,22 @@ public class SnapshotManager {
         tickUnseenHands();
 
         if (server.getTickCount() % 20 == 0) ensureCheckpointEntriesForOnlinePlayers();
+        if (server.getTickCount() % 600 == 0) saveChunkTracking();
 
         refreshDimensionSettleWindow();
+
+        if (menuDeferredCheckpointReason != null) {
+            boolean menuTimedOut = server.overworld().getGameTime() >= menuDeferredUntilTick;
+            if (menuTimedOut || !anyMenuOpen()) {
+                String menuReason = menuDeferredCheckpointReason;
+                menuDeferredCheckpointReason = null;
+                menuDeferredUntilTick = -1;
+                if (menuTimedOut) {
+                    LOGGER.info("Queued checkpoint (reason: {}) waited long enough — capturing now", menuReason);
+                }
+                attemptAutoCheckpoint(menuReason + "-after-menu", 100, menuTimedOut);
+            }
+        }
 
         if (deferredCheckpointReason != null
                 && server.overworld().getGameTime() >= suppressAutoCheckpointsUntilTick) {
@@ -1582,14 +1662,30 @@ public class SnapshotManager {
         }
     }
 
+    private ServerPlayer respawnIfAwaitingRespawn(ServerPlayer player) {
+        if (player.getHealth() > 0.0f && !player.isDeadOrDying()) return player;
+        try {
+            ServerPlayer respawned = server.getPlayerList().respawn(player, true);
+            LOGGER.info("Respawned {} before rollback restore — they were still on the death screen",
+                    player.getGameProfile().getName());
+            return respawned;
+        } catch (Exception e) {
+            LOGGER.error("Failed to respawn {} during rollback — they may be stuck on the death screen",
+                    player.getGameProfile().getName(), e);
+            return player;
+        }
+    }
+
     private void ensureCheckpointEntriesForOnlinePlayers() {
         if (rollbackAtTick >= 0) return;
         for (CheckpointSlot slot : new CheckpointSlot[]{rbd, domain}) {
             if (slot.snapshot == null) continue;
+            boolean added = false;
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (slot.snapshot.playerData().containsKey(player.getUUID())) continue;
                 try {
                     slot.snapshot.playerData().put(player.getUUID(), PlayerSnapshot.capture(player));
+                    added = true;
                     LOGGER.warn("Player {} had no {} checkpoint entry — captured now so a rollback still restores them",
                             player.getGameProfile().getName(), slot.dirName);
                 } catch (Exception e) {
@@ -1597,15 +1693,33 @@ public class SnapshotManager {
                             player.getGameProfile().getName(), e);
                 }
             }
+            if (added) saveSnapshotMetadataToDisk(slot.snapshot.checkpointDir(), slot.snapshot);
         }
     }
 
+    private boolean anyMenuOpen() {
+        if (server == null) return false;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.containerMenu != player.inventoryMenu) return true;
+        }
+        return false;
+    }
+
     private boolean attemptAutoCheckpoint(String reason, int chancePercent) {
+        return attemptAutoCheckpoint(reason, chancePercent, false);
+    }
+
+    private boolean attemptAutoCheckpoint(String reason, int chancePercent, boolean ignoreOpenMenus) {
         if (server == null || rollbackInProgress) return false;
+        if (ConfigReturnByDeath.CHECKPOINT_REQUIRES_ONLINE_PLAYERS.get()
+                && server.getPlayerList().getPlayerCount() == 0) {
+            return false;
+        }
         if (rollbackAtTick >= 0) {
             LOGGER.info("Skipping checkpoint (reason: {}) — a rollback is already pending", reason);
             return false;
         }
+        if (menuDeferredCheckpointReason != null) return false;
         refreshDimensionSettleWindow();
 
         long gameTime = server.overworld().getGameTime();
@@ -1622,6 +1736,15 @@ public class SnapshotManager {
 
         if (!rollChance(chancePercent)) {
             LOGGER.debug("Skipping {} checkpoint (failed {}% roll)", reason, chancePercent);
+            return false;
+        }
+
+        int deferSeconds = ConfigReturnByDeath.CHECKPOINT_MENU_DEFER_MAX_SECONDS.get();
+        if (!ignoreOpenMenus && deferSeconds > 0 && anyMenuOpen()) {
+            LOGGER.info("Queuing checkpoint (reason: {}) — waiting up to {}s for open menus to be closed",
+                    reason, deferSeconds);
+            menuDeferredCheckpointReason = reason;
+            menuDeferredUntilTick = gameTime + (long) deferSeconds * 20L;
             return false;
         }
 
@@ -1665,6 +1788,7 @@ public class SnapshotManager {
         if (rollbackInProgress || rollbackAtTick >= 0) return;
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!authorityManager.canReturnByDeath(player.getUUID())) return;
+        if (event.getAdvancement().getDisplay() == null) return;
         attemptAutoCheckpoint("advancement", ConfigReturnByDeath.CHECKPOINT_ON_ADVANCEMENT_CHANCE.get());
     }
 
@@ -1727,6 +1851,7 @@ public class SnapshotManager {
                 joinSnapshot = PlayerSnapshot.capture(player);
             }
             slot.snapshot.playerData().put(player.getUUID(), joinSnapshot);
+            saveSnapshotMetadataToDisk(slot.snapshot.checkpointDir(), slot.snapshot);
         }
     }
 
@@ -1755,16 +1880,13 @@ public class SnapshotManager {
 
         long key = chunk.getPos().toLong();
         for (CheckpointSlot slot : activeSlots()) {
-            Set<Long> tracked = slot.modifiedChunks.computeIfAbsent(level.dimension(), k -> ConcurrentHashMap.newKeySet());
-            if (tracked.contains(key)) continue;
-
-            Set<Long> loadedAtCheckpoint = slot.snapshot.loadedChunks().getOrDefault(level.dimension(), Set.of());
-            if (!loadedAtCheckpoint.contains(key)) {
-                try {
-                    captureNewChunkIntoCheckpoint(slot, level, chunk);
-                } catch (IOException e) {
-                    LOGGER.warn("Failed to capture newly loaded chunk {} into checkpoint {}", chunk.getPos(), slot.dirName, e);
-                }
+            Set<Long> known = slot.capturedChunks.computeIfAbsent(level.dimension(), k -> ConcurrentHashMap.newKeySet());
+            if (!known.add(key)) continue;
+            try {
+                captureNewChunkIntoCheckpoint(slot, level, chunk);
+            } catch (IOException e) {
+                known.remove(key);
+                LOGGER.warn("Failed to capture newly loaded chunk {} into checkpoint {}", chunk.getPos(), slot.dirName, e);
             }
         }
     }
@@ -1773,6 +1895,7 @@ public class SnapshotManager {
     public void onChunkSave(ChunkDataEvent.Save event) {
         if (server == null || rollbackInProgress || internalSaveInProgress) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (!(event.getChunk() instanceof LevelChunk)) return;
         long key = event.getChunk().getPos().toLong();
         for (CheckpointSlot slot : activeSlots()) {
             slot.modifiedChunks.computeIfAbsent(level.dimension(), k -> ConcurrentHashMap.newKeySet()).add(key);
@@ -2008,13 +2131,15 @@ public class SnapshotManager {
             Path worldDir = server.getWorldPath(LevelResource.ROOT);
             Path checkpointDir = worldDir.resolve(slot.dirName);
 
-            if (Files.exists(checkpointDir)) {
-                deleteDirectory(checkpointDir);
-            }
+            Files.createDirectories(checkpointDir);
+            Files.deleteIfExists(checkpointDir.resolve(META_FILE));
 
             Set<String> excludes = checkpointProtectedNames();
             Map<Path, Long> fileTimestamps = new HashMap<>();
-            copyDirectoryWithTimestamps(worldDir, checkpointDir, excludes, fileTimestamps);
+            int[] copyCounts = syncDirectoryWithTimestamps(worldDir, checkpointDir, excludes, fileTimestamps);
+
+            slot.resetTracking();
+            int capturedChunks = captureLoadedChunks(slot, checkpointDir, fileTimestamps);
 
             Map<ResourceKey<Level>, List<CompoundTag>> entityData = new HashMap<>();
             Map<ResourceKey<Level>, Set<Long>> loadedChunks = new HashMap<>();
@@ -2041,7 +2166,7 @@ public class SnapshotManager {
             if (slot.snapshot != null) {
                 playerData.putAll(slot.snapshot.playerData());
             }
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
                 if (player.containerMenu != player.inventoryMenu) {
                     try {
                         player.closeContainer();
@@ -2096,8 +2221,7 @@ public class SnapshotManager {
                     HahUeuh.FINGER_GRANT.captureCooldownRemaining(),
                     HahUeuh.SPELL_CASTING.captureCooldownRemaining());
             saveSnapshotMetadataToDisk(checkpointDir, slot.snapshot);
-
-            slot.resetTracking();
+            if (slot == rbd) saveChunkTracking();
 
             if (slot == rbd) {
                 tickCounter = 0;
@@ -2105,8 +2229,8 @@ public class SnapshotManager {
             }
 
             long elapsed = System.currentTimeMillis() - startTime;
-            LOGGER.info("Checkpoint created in {}ms ({} files tracked) (slot: {}, reason: {})",
-                    elapsed, fileTimestamps.size(), slot.dirName, reason);
+            LOGGER.info("Checkpoint created in {}ms ({} files tracked, {} copied, {} unchanged, {} loaded chunks captured) (slot: {}, reason: {})",
+                    elapsed, fileTimestamps.size(), copyCounts[0], copyCounts[1], capturedChunks, slot.dirName, reason);
 
             if (slot == rbd && ConfigReturnByDeath.SHOW_CHECKPOINT_NOTIFICATION.get()) {
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -2219,17 +2343,18 @@ public class SnapshotManager {
                     }
                 }
                 HahUeuh.SPELL_CASTING.cancelCastSilently(player);
-                PlayerSnapshot ps = snapshot.playerData().get(player.getUUID());
+                ServerPlayer target = respawnIfAwaitingRespawn(player);
+                PlayerSnapshot ps = snapshot.playerData().get(target.getUUID());
                 if (ps != null) {
                     try {
-                        ps.restore(player, server);
+                        ps.restore(target, server);
                     } catch (Exception e) {
                         LOGGER.error("Failed to restore player state for {} during rollback",
-                                player.getGameProfile().getName(), e);
+                                target.getGameProfile().getName(), e);
                     }
                 } else {
                     LOGGER.warn("No snapshot data found for {} — player state was NOT restored on rollback",
-                            player.getGameProfile().getName());
+                            target.getGameProfile().getName());
                 }
             }
             stepStart = logStepTime("restore online players", stepStart);
@@ -2306,6 +2431,7 @@ public class SnapshotManager {
             HahUeuh.SPELL_CASTING.restoreCooldownRemaining(snapshot.spellCooldownRemaining());
 
             slot.modifiedChunks.clear();
+            if (slot == rbd) saveChunkTracking();
             targetingSuppressUntilTick = overworld.getGameTime() + 20;
             if (slot == rbd) {
                 tickCounter = 0;
@@ -2431,6 +2557,63 @@ public class SnapshotManager {
         }
     }
 
+    private int captureLoadedChunks(CheckpointSlot slot, Path checkpointDir, Map<Path, Long> fileTimestamps) {
+        int captured = 0;
+        Path worldDir = server.getWorldPath(LevelResource.ROOT);
+
+        for (ServerLevel level : server.getAllLevels()) {
+            Set<Long> known = slot.capturedChunks.computeIfAbsent(level.dimension(), d -> ConcurrentHashMap.newKeySet());
+            Map<Long, List<ChunkPos>> byRegion = new HashMap<>();
+            for (ChunkHolder holder : getLoadedChunkHolders(level)) {
+                LevelChunk chunk = getLoadedChunk(holder);
+                if (chunk == null) continue;
+                ChunkPos pos = chunk.getPos();
+                if (!known.add(pos.toLong())) continue;
+                byRegion.computeIfAbsent(ChunkPos.asLong(pos.getRegionX(), pos.getRegionZ()),
+                        k -> new ArrayList<>()).add(pos);
+            }
+            if (byRegion.isEmpty()) continue;
+
+            Path liveRegionDir = getDimensionPath(level).resolve("region");
+            Path checkpointRegionDir = checkpointDir.resolve(worldDir.relativize(liveRegionDir));
+            var chunkStorage = level.getChunkSource().chunkMap;
+
+            for (List<ChunkPos> chunksInRegion : byRegion.values()) {
+                ChunkPos any = chunksInRegion.get(0);
+                String fileName = "r." + any.getRegionX() + "." + any.getRegionZ() + ".mca";
+                try {
+                    Files.createDirectories(checkpointRegionDir);
+                    try (RegionFile ckpt = new RegionFile(checkpointRegionDir.resolve(fileName),
+                            checkpointRegionDir, false)) {
+                        for (ChunkPos pos : chunksInRegion) {
+                            if (ckpt.hasChunk(pos)) continue;
+                            CompoundTag nbt = chunkStorage.read(pos).join().orElse(null);
+                            if (nbt == null || !nbtMatchesPosition(nbt, pos)) {
+                                if (nbt != null) {
+                                    LOGGER.warn("Refusing to capture chunk {}: its stored data claims to be [{}, {}] "
+                                            + "(corrupt region slot)", pos, nbt.getInt("xPos"), nbt.getInt("zPos"));
+                                }
+                                known.remove(pos.toLong());
+                                continue;
+                            }
+                            try (DataOutputStream out = ckpt.getChunkDataOutputStream(pos)) {
+                                NbtIo.write(nbt, out);
+                            }
+                            captured++;
+                        }
+                    }
+                    fileTimestamps.putIfAbsent(worldDir.relativize(liveRegionDir.resolve(fileName)),
+                            System.currentTimeMillis());
+                } catch (Exception e) {
+                    for (ChunkPos pos : chunksInRegion) known.remove(pos.toLong());
+                    LOGGER.warn("Failed to capture loaded chunks of {} into {} checkpoint",
+                            fileName, slot.dirName, e);
+                }
+            }
+        }
+        return captured;
+    }
+
     private void captureNewChunkIntoCheckpoint(CheckpointSlot slot, ServerLevel level, ChunkAccess chunk)
             throws IOException {
         if (slot.snapshot == null) return;
@@ -2468,6 +2651,7 @@ public class SnapshotManager {
         Path worldDir = server.getWorldPath(LevelResource.ROOT);
         Path liveRegionDir = getDimensionPath(level).resolve("region");
         Path checkpointRegionDir = checkpointDir.resolve(worldDir.relativize(liveRegionDir));
+        var chunkStorage = level.getChunkSource().chunkMap;
 
         Map<Long, List<ChunkPos>> byRegion = new HashMap<>();
         for (long chunkLong : changedChunks) {
@@ -2485,16 +2669,14 @@ public class SnapshotManager {
         }
 
         List<ChunkPos> missingPositions = new ArrayList<>();
-        int disk = 0, missing = 0, skippedProto = 0;
+        int disk = 0, mem = 0, missing = 0, skippedProto = 0, failed = 0;
         for (List<ChunkPos> chunksInRegion : byRegion.values()) {
             ChunkPos any = chunksInRegion.get(0);
             String fileName = "r." + any.getRegionX() + "." + any.getRegionZ() + ".mca";
             Path ckptFile = checkpointRegionDir.resolve(fileName);
             if (!Files.exists(ckptFile)) { missing += chunksInRegion.size(); missingPositions.addAll(chunksInRegion); continue; }
 
-            Files.createDirectories(liveRegionDir);
-            try (RegionFile ckptRegion = new RegionFile(ckptFile, checkpointRegionDir, false);
-                 RegionFile liveRegion = new RegionFile(liveRegionDir.resolve(fileName), liveRegionDir, false)) {
+            try (RegionFile ckptRegion = new RegionFile(ckptFile, checkpointRegionDir, false)) {
                 for (ChunkPos pos : chunksInRegion) {
                     if (!ckptRegion.hasChunk(pos)) { missing++; missingPositions.add(pos); continue; }
                     CompoundTag nbt;
@@ -2503,33 +2685,18 @@ public class SnapshotManager {
                         nbt = NbtIo.read(in);
                     }
                     if (nbt == null) { missing++; missingPositions.add(pos); continue; }
-                    if (!isFullyGeneratedChunk(nbt)) { skippedProto++; continue; }
-                    try (DataOutputStream out = liveRegion.getChunkDataOutputStream(pos)) {
-                        NbtIo.write(nbt, out);
+                    if (!nbtMatchesPosition(nbt, pos)) {
+                        LOGGER.warn("Refusing to restore chunk {}: checkpoint data claims to be [{}, {}] "
+                                + "(corrupt checkpoint slot)", pos, nbt.getInt("xPos"), nbt.getInt("zPos"));
+                        missing++;
+                        missingPositions.add(pos);
+                        continue;
                     }
+                    if (!isFullyGeneratedChunk(nbt)) { skippedProto++; continue; }
+                    chunkStorage.write(pos, nbt);
                     disk++;
-                }
-            }
-        }
-
-        int mem = 0, failed = 0;
-        if (!loadedByPos.isEmpty()) {
-            for (List<ChunkPos> chunksInRegion : byRegion.values()) {
-                ChunkPos any = chunksInRegion.get(0);
-                Path ckptFile = checkpointRegionDir.resolve(
-                        "r." + any.getRegionX() + "." + any.getRegionZ() + ".mca");
-                if (!Files.exists(ckptFile)) continue;
-                try (RegionFile ckptRegion = new RegionFile(ckptFile, checkpointRegionDir, false)) {
-                    for (ChunkPos pos : chunksInRegion) {
-                        LevelChunk loaded = loadedByPos.get(pos.toLong());
-                        if (loaded == null || !ckptRegion.hasChunk(pos)) continue;
-                        CompoundTag nbt;
-                        try (DataInputStream in = ckptRegion.getChunkDataInputStream(pos)) {
-                            if (in == null) continue;
-                            nbt = NbtIo.read(in);
-                        }
-                        if (nbt == null) continue;
-                        if (!isFullyGeneratedChunk(nbt)) continue;
+                    LevelChunk loaded = loadedByPos.get(pos.toLong());
+                    if (loaded != null) {
                         try {
                             applyChunkNbtInMemory(level, loaded, nbt);
                             mem++;
@@ -2543,6 +2710,8 @@ public class SnapshotManager {
             }
         }
 
+        chunkStorage.flushWorker();
+
         if (level.dimension().equals(net.noiilive.hahueuh.PocketDimension.POCKET_LEVEL) && !missingPositions.isEmpty()) {
             int wiped = 0;
             for (ChunkPos pos : missingPositions) {
@@ -2554,12 +2723,20 @@ public class SnapshotManager {
             LOGGER.debug("Cleared {} pocket chunks with no checkpoint data", wiped);
         }
 
+        if (missing > 0 && !level.dimension().equals(net.noiilive.hahueuh.PocketDimension.POCKET_LEVEL)) {
+            LOGGER.warn("Rollback left {} chunks in {} untouched — no checkpoint data existed for them",
+                    missing, level.dimension().location());
+        }
         LOGGER.debug("Restored chunks in {}: {} on disk, {} in memory, {} left as-is, {} skipped (proto), {} regions, {} failed",
                 level.dimension().location(), disk, mem, missing, skippedProto, byRegion.size(), failed);
     }
 
     private boolean isFullyGeneratedChunk(CompoundTag chunkNbt) {
         return ChunkSerializer.getChunkTypeFromTag(chunkNbt) == ChunkStatus.ChunkType.LEVELCHUNK;
+    }
+
+    private static boolean nbtMatchesPosition(CompoundTag chunkNbt, ChunkPos pos) {
+        return chunkNbt.getInt("xPos") == pos.x && chunkNbt.getInt("zPos") == pos.z;
     }
 
     private void evictPoiForChangedChunks(ServerLevel level, Set<Long> changedChunks) {
@@ -2776,6 +2953,7 @@ public class SnapshotManager {
 
         boolean relit = !lightRechecks.isEmpty();
         if (relit) {
+            chunk.initializeLightSources();
             for (BlockPos changed : lightRechecks) {
                 lightEngine.checkBlock(changed);
             }
@@ -2791,13 +2969,17 @@ public class SnapshotManager {
 
     private void flushPendingLightResync() {
         if (pendingLightResync.isEmpty()) return;
+        long now = server.overworld().getGameTime();
         if (lightResyncAtTick < 0) {
-            lightResyncAtTick = server.overworld().getGameTime() + LIGHT_RESYNC_DELAY_TICKS;
+            lightResyncAtTick = now + LIGHT_RESYNC_DELAY_TICKS;
+            lightResyncDeadlineTick = now + LIGHT_RESYNC_MAX_WAIT_TICKS;
             return;
         }
-        if (server.overworld().getGameTime() < lightResyncAtTick) return;
+        if (now < lightResyncAtTick) return;
+        if (now < lightResyncDeadlineTick && hasPendingLightWork()) return;
 
         lightResyncAtTick = -1;
+        lightResyncDeadlineTick = -1;
         for (Map.Entry<ResourceKey<Level>, Set<Long>> entry : pendingLightResync.entrySet()) {
             ServerLevel level = server.getLevel(entry.getKey());
             if (level == null) continue;
@@ -2812,6 +2994,14 @@ public class SnapshotManager {
             }
         }
         pendingLightResync.clear();
+    }
+
+    private boolean hasPendingLightWork() {
+        for (ResourceKey<Level> dimension : pendingLightResync.keySet()) {
+            ServerLevel level = server.getLevel(dimension);
+            if (level != null && level.getChunkSource().getLightEngine().hasLightWork()) return true;
+        }
+        return false;
     }
 
     private void restoreChunkCapabilities(LevelChunk chunk, CompoundTag chunkNbt) {
@@ -2934,18 +3124,8 @@ public class SnapshotManager {
 
     private void closeAllRegionStorages() {
         for (ServerLevel level : server.getAllLevels()) {
-            closeChunkRegionStorage(level);
             closeEntityStorage(level);
             closePoiStorage(level);
-        }
-    }
-
-    private void closeChunkRegionStorage(ServerLevel level) {
-        try {
-            Object chunkMap = level.getChunkSource().chunkMap;
-            closeRegionStoragesRecursive(chunkMap, new HashSet<>(), 0);
-        } catch (Exception e) {
-            LOGGER.warn("Failed to close chunk region storage for {}", level.dimension().location(), e);
         }
     }
 
@@ -3013,8 +3193,10 @@ public class SnapshotManager {
         }
     }
 
-    private void copyDirectoryWithTimestamps(Path source, Path target, Set<String> excludes,
-                                             Map<Path, Long> timestamps) throws IOException {
+    private int[] syncDirectoryWithTimestamps(Path source, Path target, Set<String> excludes,
+                                              Map<Path, Long> timestamps) throws IOException {
+        Set<Path> present = new HashSet<>();
+        int[] counts = new int[2];
         Files.walkFileTree(source, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
@@ -3029,14 +3211,22 @@ public class SnapshotManager {
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                 if (excludes.contains(file.getFileName().toString())) return FileVisitResult.CONTINUE;
                 Path relative = source.relativize(file);
+                if (isProtectedStorageFile(relative)) return FileVisitResult.CONTINUE;
                 Path destination = target.resolve(relative);
-                try {
-                    Files.copy(file, destination, StandardCopyOption.REPLACE_EXISTING,
-                            StandardCopyOption.COPY_ATTRIBUTES);
-                    timestamps.put(relative, Files.getLastModifiedTime(file).toMillis());
-                } catch (IOException e) {
-                    LOGGER.warn("Failed to copy {} into checkpoint", file, e);
+                if (isMirrorOf(destination, attrs)) {
+                    counts[1]++;
+                } else {
+                    try {
+                        Files.copy(file, destination, StandardCopyOption.REPLACE_EXISTING,
+                                StandardCopyOption.COPY_ATTRIBUTES);
+                        counts[0]++;
+                    } catch (IOException e) {
+                        LOGGER.warn("Failed to copy {} into checkpoint", file, e);
+                        return FileVisitResult.CONTINUE;
+                    }
                 }
+                present.add(relative);
+                timestamps.put(relative, attrs.lastModifiedTime().toMillis());
                 return FileVisitResult.CONTINUE;
             }
 
@@ -3046,6 +3236,43 @@ public class SnapshotManager {
                 return FileVisitResult.CONTINUE;
             }
         });
+        pruneCheckpointLeftovers(target, target, present, excludes);
+        return counts;
+    }
+
+    private static boolean isMirrorOf(Path targetFile, BasicFileAttributes sourceAttrs) {
+        try {
+            BasicFileAttributes existing = Files.readAttributes(targetFile, BasicFileAttributes.class);
+            return existing.size() == sourceAttrs.size()
+                    && existing.lastModifiedTime().toMillis() == sourceAttrs.lastModifiedTime().toMillis();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private void pruneCheckpointLeftovers(Path root, Path dir, Set<Path> present, Set<String> keepNames) throws IOException {
+        if (!Files.isDirectory(dir)) return;
+        try (DirectoryStream<Path> children = Files.newDirectoryStream(dir)) {
+            for (Path child : children) {
+                if (Files.isDirectory(child)) {
+                    pruneCheckpointLeftovers(root, child, present, keepNames);
+                } else if (!keepNames.contains(child.getFileName().toString())
+                        && !present.contains(root.relativize(child))) {
+                    try {
+                        Files.deleteIfExists(child);
+                    } catch (IOException e) {
+                        LOGGER.warn("Failed to prune stale checkpoint file: {}", child, e);
+                    }
+                }
+            }
+        }
+        if (!dir.equals(root)) {
+            try (DirectoryStream<Path> remaining = Files.newDirectoryStream(dir)) {
+                if (!remaining.iterator().hasNext()) Files.deleteIfExists(dir);
+            } catch (IOException e) {
+                LOGGER.debug("Left a checkpoint directory in place: {}", dir);
+            }
+        }
     }
 
     private void deleteDirectory(Path dir) throws IOException {

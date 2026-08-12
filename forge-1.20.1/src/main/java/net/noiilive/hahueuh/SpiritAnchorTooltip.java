@@ -12,7 +12,7 @@ public final class SpiritAnchorTooltip {
 
         event.getToolTip().add(data.displayName().copy().withStyle(ChatFormatting.LIGHT_PURPLE));
         event.getToolTip().add(Component.translatable("hahueuh.tooltip.anchor_mana",
-                Math.min(data.mana(), data.capacity()), data.capacity()).withStyle(ChatFormatting.AQUA));
+                data.mana(), data.capacity()).withStyle(ChatFormatting.AQUA));
         event.getToolTip().add(Component.translatable("hahueuh.tooltip.anchor_gate",
                 data.output(), data.efficiency()).withStyle(ChatFormatting.GRAY));
     }

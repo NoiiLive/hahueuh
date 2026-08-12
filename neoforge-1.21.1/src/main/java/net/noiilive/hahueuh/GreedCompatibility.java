@@ -100,6 +100,7 @@ public final class GreedCompatibility {
     }
 
     private void addScore(ServerPlayer player, int points, String reason) {
+        if (OdLagna.heldBy(player)) return;
         if (!enabled() || points <= 0) return;
         UUID id = player.getUUID();
         int old = score.getOrDefault(id, 0);

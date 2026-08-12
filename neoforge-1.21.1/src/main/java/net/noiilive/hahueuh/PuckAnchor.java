@@ -32,6 +32,11 @@ public final class PuckAnchor {
         SpiritAnchorData data = SpiritAnchor.read(anchor);
         if (data == null || data.named() != NamedSpirit.PUCK) return false;
 
+        if (!player.isShiftKeyDown()) {
+            PuckSiphon.cycle(player);
+            return true;
+        }
+
         PuckEntity existing = findSummoned(player);
         if (existing != null) {
             recall(existing, player);

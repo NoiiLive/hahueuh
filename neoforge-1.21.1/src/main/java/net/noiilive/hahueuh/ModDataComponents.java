@@ -37,5 +37,10 @@ public final class ModDataComponents {
             DATA_COMPONENT_TYPES.register("miasma_contaminated",
                     () -> DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> BLESSED_FOOD =
+            DATA_COMPONENT_TYPES.register("blessed_food",
+                    () -> DataComponentType.<String>builder().persistent(Codec.STRING)
+                            .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8).build());
+
     private ModDataComponents() {}
 }

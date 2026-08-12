@@ -20,6 +20,19 @@ public final class ModAttachments {
                             .serialize(Codec.STRING.xmap(WitchFactorAuthority::byId, a -> a.id))
                             .build());
 
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.noiilive.hahueuh.network.PlayerStatBlock>> MOB_STATS =
+            ATTACHMENT_TYPES.register("mob_stats",
+                    () -> AttachmentType.builder(() -> net.noiilive.hahueuh.network.PlayerStatBlock.UNROLLED)
+                            .serialize(net.noiilive.hahueuh.network.PlayerStatBlock.CODEC)
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> MOB_DIVINE_PROTECTIONS =
+            ATTACHMENT_TYPES.register("mob_divine_protections",
+                    () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(
+                                    (net.neoforged.neoforge.attachment.IAttachmentHolder holder) -> new net.minecraft.nbt.CompoundTag())
+                            .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                            .build());
+
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> MOB_MAGIC_ROLLED =
             ATTACHMENT_TYPES.register("mob_magic_rolled",
                     () -> AttachmentType.builder(() -> 0)
@@ -181,6 +194,39 @@ public final class ModAttachments {
                             .copyOnDeath()
                             .build());
 
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> PLAYER_MAGIC_ROLLED =
+            ATTACHMENT_TYPES.register("player_magic_rolled",
+                    () -> AttachmentType.builder(() -> false)
+                            .serialize(Codec.BOOL)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> ENTITY_WOUNDS =
+            ATTACHMENT_TYPES.register("entity_wounds",
+                    () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(
+                                    (net.neoforged.neoforge.attachment.IAttachmentHolder holder) -> new net.minecraft.nbt.CompoundTag())
+                            .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                            .sync(ByteBufCodecs.COMPOUND_TAG)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_DIVINE_PROTECTIONS =
+            ATTACHMENT_TYPES.register("player_divine_protections",
+                    () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(
+                                    (net.neoforged.neoforge.attachment.IAttachmentHolder holder) -> new net.minecraft.nbt.CompoundTag())
+                            .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                            .sync(ByteBufCodecs.COMPOUND_TAG)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_TEMP_SPIRITS =
+            ATTACHMENT_TYPES.register("player_temp_spirits",
+                    () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(
+                                    (net.neoforged.neoforge.attachment.IAttachmentHolder holder) -> new net.minecraft.nbt.CompoundTag())
+                            .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                            .sync(ByteBufCodecs.COMPOUND_TAG)
+                            .build());
+
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_SPIRIT_ROSTER =
             ATTACHMENT_TYPES.register("player_spirit_roster",
                     () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(
@@ -208,6 +254,14 @@ public final class ModAttachments {
             ATTACHMENT_TYPES.register("player_spirit_affinity",
                     () -> AttachmentType.builder(() -> 0)
                             .serialize(Codec.INT)
+                            .copyOnDeath()
+                            .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> PLAYER_SPIRIT_ABILITY_LOCKS =
+            ATTACHMENT_TYPES.register("player_spirit_ability_locks",
+                    () -> AttachmentType.builder(() -> 0L)
+                            .serialize(Codec.LONG)
+                            .sync(ByteBufCodecs.VAR_LONG)
                             .copyOnDeath()
                             .build());
 
@@ -308,6 +362,11 @@ public final class ModAttachments {
                             .sync(ByteBufCodecs.BOOL)
                             .copyOnDeath()
                             .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<int[]>> PLAYER_TEMP_STATS =
+            ATTACHMENT_TYPES.register("player_temp_stats",
+                    () -> AttachmentType.<int[]>builder(
+                            () -> new int[net.noiilive.hahueuh.network.PlayerStat.ORDERED.length]).build());
 
     private ModAttachments() {}
 }

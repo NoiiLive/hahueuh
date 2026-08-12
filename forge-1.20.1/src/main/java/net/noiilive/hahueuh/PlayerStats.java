@@ -24,7 +24,7 @@ public final class PlayerStats {
     }
 
     public static StatEntry get(ServerPlayer player, PlayerStat stat) {
-        return of(player).get(stat);
+        return StatBonuses.entry(net.noiilive.hahueuh.capability.PlayerData.get(player), stat);
     }
 
     public static void ensureRolled(ServerPlayer player) {
@@ -33,6 +33,13 @@ public final class PlayerStats {
     }
 
     public static void reroll(ServerPlayer player) {
+        if (!ConfigPlayer.STATS_ENABLED.get()) {
+            PlayerStatBlock flat = PlayerStatBlock.UNROLLED;
+            for (PlayerStat stat : PlayerStat.ORDERED) flat = flat.with(stat, new StatEntry(1, 1, 1, 0));
+            store(player, flat);
+            StatEffects.refresh(player);
+            return;
+        }
         int proficiencyMax = ConfigPlayer.STAT_PROFICIENCY_MAX.get();
         int capacityMax = ConfigPlayer.STAT_CAPACITY_MAX.get();
         PlayerStatBlock block = PlayerStatBlock.UNROLLED;
@@ -46,7 +53,7 @@ public final class PlayerStats {
         StatEffects.refresh(player);
     }
 
-    private static int rollBaseLevel(net.minecraft.util.RandomSource random, int proficiency, int capacity) {
+    public static int rollBaseLevel(net.minecraft.util.RandomSource random, int proficiency, int capacity) {
         double min = ConfigPlayer.STAT_BASE_LEVEL_MIN_MULTIPLIER.get();
         double max = Math.max(min, ConfigPlayer.STAT_BASE_LEVEL_MAX_MULTIPLIER.get());
         double multiplier = min + random.nextDouble() * (max - min);
@@ -56,13 +63,13 @@ public final class PlayerStats {
     }
 
     public static void addProgress(ServerPlayer player, PlayerStat stat, int amount) {
-        if (amount <= 0) return;
+        if (amount <= 0 || !ConfigPlayer.STATS_ENABLED.get()) return;
         ensureRolled(player);
 
         PlayerStatBlock block = of(player);
         StatEntry entry = block.get(stat);
         int perLevel = Math.max(1, ConfigPlayer.STAT_PROGRESS_PER_LEVEL.get());
-        int cap = StatBonuses.levelCap(entry);
+        int cap = StatBonuses.levelCap(get(player, stat));
 
         int level = entry.level();
         if (level >= cap) {
@@ -96,7 +103,7 @@ public final class PlayerStats {
     public static void setLevel(ServerPlayer player, PlayerStat stat, int level) {
         ensureRolled(player);
         PlayerStatBlock block = of(player);
-        int cap = StatBonuses.levelCap(block.get(stat));
+        int cap = StatBonuses.levelCap(get(player, stat));
         store(player, block.with(stat, block.get(stat).withLevelAndProgress(Mth.clamp(level, 0, cap), 0)));
         StatEffects.refresh(player);
     }
@@ -123,6 +130,16 @@ public final class PlayerStats {
         store(player, block.with(stat, new StatEntry(entry.proficiency(), value, level, progress)));
         StatEffects.refresh(player);
         return value;
+    }
+
+    public static void rerollStat(ServerPlayer player, PlayerStat stat) {
+        if (!ConfigPlayer.STATS_ENABLED.get()) return;
+        ensureRolled(player);
+        int proficiency = 1 + player.getRandom().nextInt(ConfigPlayer.STAT_PROFICIENCY_MAX.get());
+        int capacity = 1 + player.getRandom().nextInt(ConfigPlayer.STAT_CAPACITY_MAX.get());
+        store(player, of(player).with(stat, new StatEntry(proficiency, capacity,
+                rollBaseLevel(player.getRandom(), proficiency, capacity), 0)));
+        StatEffects.refresh(player);
     }
 
     public static void setProgress(ServerPlayer player, PlayerStat stat, int progress) {

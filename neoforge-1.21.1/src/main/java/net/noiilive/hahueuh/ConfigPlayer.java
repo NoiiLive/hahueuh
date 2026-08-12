@@ -52,6 +52,33 @@ public final class ConfigPlayer {
             .comment("See halfElfLifespanMin. Default: 500. Range: 1 to 1000000.")
             .defineInRange("halfElfLifespanMax", 500, 1, 1_000_000);
 
+    public static final ModConfigSpec.BooleanValue STATS_ENABLED = BUILDER
+            .comment("Whether the player stat system runs at all. With this off every stat sits at level 1",
+                     "and earns no experience, all stat-derived bonuses fall away to nothing, and the Book of",
+                     "Life shows the stat as disabled instead of an experience bar. Existing stat values are",
+                     "left on the player untouched, so turning this back on restores them.",
+                     "Default: true.")
+            .define("statsEnabled", true);
+
+    public static final ModConfigSpec.BooleanValue MOB_STATS_ENABLED = BUILDER
+            .comment("Whether mobs on mobStatsEligibleEntities roll the same six stats players do. Proficiency",
+                     "and Capacity roll exactly as a player's do; the LEVEL is rolled flat between 1 and that",
+                     "stat's cap (Capacity times statCapPerCapacity) instead of starting low, because a mob",
+                     "cannot train up over time. Requires statsEnabled. Default: true.")
+            .define("mobStatsEnabled", true);
+
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MOB_STATS_ELIGIBLE_ENTITIES = BUILDER
+            .comment("Entity types eligible to roll stats when mobStatsEnabled is true. Use full entity type",
+                     "ids, e.g. \"minecraft:witch\". This is its own list: it starts as a copy of",
+                     "mobMagicEligibleEntities but does not follow that list if you edit it.")
+            .defineList("mobStatsEligibleEntities",
+                    java.util.List.of("minecraft:villager", "minecraft:zombie_villager", "minecraft:pillager", "minecraft:vindicator",
+                            "minecraft:evoker", "minecraft:zombie", "minecraft:husk", "minecraft:drowned",
+                            "minecraft:skeleton", "minecraft:stray", "minecraft:creeper", "minecraft:enderman",
+                            "minecraft:piglin", "minecraft:zombified_piglin", "minecraft:piglin_brute"),
+                    () -> "minecraft:villager",
+                    obj -> obj instanceof String s && net.minecraft.resources.ResourceLocation.tryParse(s) != null);
+
     public static final ModConfigSpec.IntValue STAT_PROFICIENCY_MAX = BUILDER
             .comment("Player stats: upper bound of the Proficiency roll each stat gets at creation. Proficiency",
                      "scales how much every level of that stat is worth, so raising this raises the ceiling",

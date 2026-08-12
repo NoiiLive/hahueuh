@@ -1,5 +1,7 @@
 package net.noiilive.hahueuh.magic;
 
+import net.noiilive.hahueuh.ConfigSpirit;
+
 import net.noiilive.hahueuh.BlackHoleEntity;
 import net.noiilive.hahueuh.ConfigMagicYin;
 import net.noiilive.hahueuh.HahUeuh;
@@ -50,6 +52,7 @@ public final class Spells {
     public static final ResourceLocation EMM = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "emm");
     public static final ResourceLocation EMT = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "emt");
     public static final ResourceLocation SPIRIT_COMMUNE = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "spirit_commune");
+    public static final ResourceLocation TEMPORARY_CONTRACT = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "temporary_contract");
 
     private static final int SHAMAK_CLOUD_EXPAND_TICKS = 24;
     private static final double UL_SHAMAK_CAST_RANGE = 20.0;
@@ -199,13 +202,24 @@ public final class Spells {
                 HahUeuh.EMT::cast));
 
         SpellRegistry.register(new Spell(
+                TEMPORARY_CONTRACT,
+                net.noiilive.hahueuh.ConfigSpirit.TEMP_CONTRACT_MANA_COST,
+                () -> Math.max(1, net.noiilive.hahueuh.ConfigSpirit.TEMP_CONTRACT_MANA_COST.getAsInt() / 40),
+                () -> net.noiilive.hahueuh.ConfigSpirit.TEMP_CONTRACT_COOLDOWN_MINUTES.getAsInt() * 60,
+                player -> true,
+                net.noiilive.hahueuh.TemporaryContract::attempt)
+                .school(net.noiilive.hahueuh.MagicSchool.GENERAL)
+                .ignoreGateOutput());
+
+        SpellRegistry.register(new Spell(
                 SPIRIT_COMMUNE,
-                net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_MANA_COST,
-                net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_MANA_PER_TICK,
-                () -> net.noiilive.hahueuh.ConfigMagic.SPIRIT_COMMUNE_COOLDOWN_MINUTES.getAsInt() * 60,
+                net.noiilive.hahueuh.ConfigSpirit.SPIRIT_COMMUNE_MANA_COST,
+                net.noiilive.hahueuh.ConfigSpirit.SPIRIT_COMMUNE_MANA_PER_TICK,
+                () -> net.noiilive.hahueuh.ConfigSpirit.SPIRIT_COMMUNE_COOLDOWN_MINUTES.getAsInt() * 60,
                 player -> true,
                 net.noiilive.hahueuh.SpiritCommuneFlow::attempt)
-                .school(net.noiilive.hahueuh.MagicSchool.GENERAL));
+                .school(net.noiilive.hahueuh.MagicSchool.GENERAL)
+                .ignoreGateOutput());
     }
 
     private static void castUlMinya(ServerPlayer caster) {

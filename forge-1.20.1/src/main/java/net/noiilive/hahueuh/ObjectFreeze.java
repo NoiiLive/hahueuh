@@ -69,7 +69,7 @@ public final class ObjectFreeze {
             return;
         }
 
-        int remainingCooldown = player.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(player) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             player.displayClientMessage(Component.translatable("hahueuh.message.object_freeze_cooldown", seconds)
@@ -89,7 +89,7 @@ public final class ObjectFreeze {
         }
 
         player.swing(InteractionHand.MAIN_HAND);
-        if (!player.isCreative()) {
+        if (!PlayerExemptions.skipsCooldowns(player)) {
             int cooldownSeconds = ConfigGreed.OBJECT_FREEZE_COOLDOWN_SECONDS.get();
             if (cooldownSeconds > 0) {
                 cooldownUntilTick.put(uuid, server.getTickCount() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(uuid, cooldownSeconds * 20));

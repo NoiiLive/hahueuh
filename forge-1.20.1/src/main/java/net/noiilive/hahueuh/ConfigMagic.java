@@ -111,7 +111,6 @@ public final class ConfigMagic {
                      "active there. Default: 1. Range: 0 to 100000000.")
             .defineInRange("miasmaPerToggleSecond", 1, 0, 100_000_000);
 
-
     public static final ForgeConfigSpec.DoubleValue CAST_EFFICIENCY_BASELINE = BUILDER
             .comment("Baseline Gate Efficiency for spell mana cost. A spell's raw mana cost is scaled by",
                      "(this / the caster's Efficiency): a caster at exactly this Efficiency pays the raw",
@@ -147,7 +146,6 @@ public final class ConfigMagic {
                      "Default: 2. Range: 0 to 100.")
             .defineInRange("castStrainPerSecond", 2, 0, 100);
 
-
     public static final ForgeConfigSpec.DoubleValue SPELL_HEAT_PER_MANA_PER_TICK = BUILDER
             .comment("Heat a cast adds to the caster's Gate = the spell's raw manaPerTick multiplied by",
                      "this. Heat is capped at the caster max Mana, and bleeds off over spellHeatDecaySeconds",
@@ -174,7 +172,6 @@ public final class ConfigMagic {
                      "Damaged or Destroyed stays that way. Default: 1200 (20 minutes). Range: 1 to 100000.")
             .defineInRange("gateStrainDecaySeconds", 1200, 1, 100_000);
 
-
     public static final ForgeConfigSpec.BooleanValue CRIPPLED_ENABLED = BUILDER
             .comment("Whether spending Od to 0 inflicts the permanent, irreversible crippled ('withered')",
                      "state at all. If disabled, spending Od to 0 instead just refills Od (as though the",
@@ -187,6 +184,46 @@ public final class ConfigMagic {
                      "this many minutes instead of permanently crippling the player. Default: 20.",
                      "Range: 0 to 1440.")
             .defineInRange("crippledMagicLockoutMinutes", 20, 0, 1440);
+
+
+    public static final ForgeConfigSpec.BooleanValue STARTING_MAGIC_ENABLED = BUILDER
+            .comment("Whether players roll for magic they are born with the first time they join. With this",
+                     "off nobody is granted a school at birth and every roll below is skipped.",
+                     "Default: true.")
+            .define("startingMagicEnabled", true);
+
+    public static final ForgeConfigSpec.DoubleValue STARTING_MAGIC_NONE_CHANCE = BUILDER
+            .comment("Chance, in percent, that a player's FIRST starting-magic roll grants nothing. The",
+                     "remainder is their chance at a school, so the default 75 means a 25% chance to be born",
+                     "with at least one. Default: 75. Range: 0 to 100.")
+            .defineInRange("startingMagicNoneChance", 75.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue STARTING_MAGIC_DECAY = BUILDER
+            .comment("Percentage points removed from the success chance for each EXTRA school after the",
+                     "first, so knowing several is progressively rarer. A player keeps rolling until one",
+                     "fails or they hold all six. Because the rolls compound, even a shallow decay thins",
+                     "out fast: at the defaults the chain runs 25/23/21/19/17/15, which works out to about",
+                     "a fivefold drop per extra school -- 20% for one, 1 in 22 for two, 1 in 102 for three,",
+                     "1 in 525 for four, 1 in 3000 for five, 1 in 17000 for all six.",
+                     "Default: 2. Range: 0 to 100.")
+            .defineInRange("startingMagicDecay", 2.0, 0.0, 100.0);
+
+    public static final ForgeConfigSpec.DoubleValue STARTING_MAGIC_MINIMUM_CHANCE = BUILDER
+            .comment("Floor the starting-magic chance never decays below, which sets the odds of the last",
+                     "few schools. It only bites if startingMagicDecay is steep enough to drive the chain",
+                     "below it, so at the default decay it never engages. Set to 0 to let a steep decay run",
+                     "all the way to impossible. Default: 10. Range: 0 to 100.")
+            .defineInRange("startingMagicMinimumChance", 10.0, 0.0, 100.0);
+
+
+    public static final ForgeConfigSpec.DoubleValue STARTING_GATE_DEFECTIVE_CHANCE = BUILDER
+            .comment("Chance, in percent, that a player is born with a DEFECTIVE Gate. This is rolled",
+                     "independently of the starting-magic roll, so it can land on someone who rolled no",
+                     "magic and on someone who rolled several. A defective gate then splits evenly between",
+                     "its two variants. Otherwise the gate opens from the magic roll: Partly Open for a",
+                     "player born with no magic, Open for one born with at least one school.",
+                     "Default: 5. Range: 0 to 100.")
+            .defineInRange("startingGateDefectiveChance", 5.0, 0.0, 100.0);
 
     public static final ForgeConfigSpec.BooleanValue MOB_MAGIC_ENABLED = BUILDER
             .comment("If true, mobs on mobMagicEligibleEntities may roll into magic users: they simulate a",
@@ -203,7 +240,8 @@ public final class ConfigMagic {
             .defineList("mobMagicEligibleEntities",
                     List.of("minecraft:villager", "minecraft:zombie_villager", "minecraft:pillager", "minecraft:vindicator",
                             "minecraft:evoker", "minecraft:zombie", "minecraft:husk", "minecraft:drowned",
-                            "minecraft:skeleton", "minecraft:stray", "minecraft:creeper", "minecraft:enderman"),
+                            "minecraft:skeleton", "minecraft:stray", "minecraft:creeper", "minecraft:enderman",
+                            "minecraft:piglin", "minecraft:zombified_piglin", "minecraft:piglin_brute"),
                     obj -> obj instanceof String s && ResourceLocation.tryParse(s) != null);
 
     public static final ForgeConfigSpec.DoubleValue MOB_MAGIC_USER_CHANCE = BUILDER
@@ -231,136 +269,6 @@ public final class ConfigMagic {
                      "and a 40 HP enderman twice that. They charge to 150% of it (the ceiling a player reaches",
                      "just before overcharge strain begins) and then stop. Default: 10. Range: 0.01 to 10000.")
             .defineInRange("mobManaPerHealth", 10.0, 0.01, 10000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_MANA_PER_HEALTH_LESSER = BUILDER
-            .comment("Mana capacity multiplier for a lesser spirit, applied to its max health instead of",
-                     "mobManaPerHealth. Spirits are vessels of mana first, so they hold far more than an",
-                     "ordinary magic-using mob of the same size. Default: 5. Range: 0.01 to 10000.")
-            .defineInRange("spiritManaPerHealthLesser", 5.0, 0.01, 10000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_MANA_PER_HEALTH_QUASI = BUILDER
-            .comment("Mana capacity multiplier for a quasi spirit. Default: 10. Range: 0.01 to 10000.")
-            .defineInRange("spiritManaPerHealthQuasi", 10.0, 0.01, 10000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_MANA_PER_HEALTH_NORMAL = BUILDER
-            .comment("Mana capacity multiplier for a normal spirit. Default: 15. Range: 0.01 to 10000.")
-            .defineInRange("spiritManaPerHealthNormal", 15.0, 0.01, 10000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_MANA_PER_HEALTH_GREAT = BUILDER
-            .comment("Mana capacity multiplier for a great spirit. Default: 20. Range: 0.01 to 10000.")
-            .defineInRange("spiritManaPerHealthGreat", 20.0, 0.01, 10000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_MANA_PER_HEALTH_NAMED = BUILDER
-            .comment("Mana capacity multiplier for a named spirit such as Beatrice or Puck. At 150 health",
-                     "and the default 30 that is 4500 capacity, charging to 6750 at the 150%% ceiling --",
-                     "enough to fund high-tier spells even on a deliberately poor efficiency gate.",
-                     "Default: 30. Range: 0.01 to 10000.")
-            .defineInRange("spiritManaPerHealthNamed", 30.0, 0.01, 10000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_SHARED_POOL_RADIUS = BUILDER
-            .comment("How close a contracted spirit must be, in blocks, to lend its mana pool to its",
-                     "contractor's casting. Outside this the caster is on their own mana and Od. A spirit in",
-                     "an unloaded chunk can never assist regardless of this value.",
-                     "Default: 16. Range: 1 to 256.")
-            .defineInRange("spiritSharedPoolRadius", 16.0, 1.0, 256.0);
-
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_AFFINITY_MAX = BUILDER
-            .comment("Highest Spirit Affinity a player can roll (rolled 1 to this). Affinity is hidden and",
-                     "judged as a PERCENTAGE of this cap, so raising the cap does not itself change odds.",
-                     "Default: 10. Range: 1 to 1000.")
-            .defineInRange("spiritAffinityMax", 10, 1, 1000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_COMMUNE_COOLDOWN_MINUTES = BUILDER
-            .comment("Cooldown on Spirit Commune, in minutes. Default: 10. Range: 0 to 1440.")
-            .defineInRange("spiritCommuneCooldownMinutes", 10, 0, 1440);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_HIGH_MIN = BUILDER
-            .comment("Success chance at the bottom of the high affinity band (80%+ of the cap).",
-                     "Default: 75. Range: 0 to 100.")
-            .defineInRange("spiritCommuneHighAffinityMin", 75.0, 0.0, 100.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_HIGH_MAX = BUILDER
-            .comment("Success chance at full affinity. Default: 90. Range: 0 to 100.")
-            .defineInRange("spiritCommuneHighAffinityMax", 90.0, 0.0, 100.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_MID_MIN = BUILDER
-            .comment("Success chance at the bottom of the middle band (35%+ of the cap).",
-                     "Default: 30. Range: 0 to 100.")
-            .defineInRange("spiritCommuneMidAffinityMin", 30.0, 0.0, 100.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_MID_MAX = BUILDER
-            .comment("Success chance at the top of the middle band. Default: 40. Range: 0 to 100.")
-            .defineInRange("spiritCommuneMidAffinityMax", 40.0, 0.0, 100.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_LOW = BUILDER
-            .comment("Success chance below the middle band. Deliberately near-hopeless: without affinity",
-                     "a player essentially cannot contract spirits. Default: 1. Range: 0 to 100.")
-            .defineInRange("spiritCommuneLowAffinity", 1.0, 0.0, 100.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_MIASMA_PENALTY = BUILDER
-            .comment("Multiplier applied when the chunk holds any miasma. Default: 0.35. Range: 0 to 1.")
-            .defineInRange("spiritCommuneMiasmaPenalty", 0.35, 0.0, 1.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_LOW_MANA_PENALTY = BUILDER
-            .comment("Multiplier applied when the chunk's ambient mana is below half its cap.",
-                     "Default: 0.5. Range: 0 to 1.")
-            .defineInRange("spiritCommuneLowManaPenalty", 0.5, 0.0, 1.0);
-
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_COMMUNE_MANA_COST = BUILDER
-            .comment("Total raw mana each Spirit Commune attempt costs, success or not (before Efficiency",
-                     "scaling). Spent through the normal casting system, so Od covers any shortfall.",
-                     "Default: 100. Range: 0 to 1000000.")
-            .defineInRange("spiritCommuneManaCost", 100, 0, 1000000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_COMMUNE_MANA_PER_TICK = BUILDER
-            .comment("Spirit Commune: mana-per-tick draw rate, compared against Gate Output to decide cast",
-                     "speed and strain (see castFailRatio in magic_main). Default: 3.",
-                     "Range: 1 to 100000000.")
-            .defineInRange("spiritCommuneManaPerTick", 3, 1, 100_000_000);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_OWNED_SCHOOL_CHANCE = BUILDER
-            .comment("Percent chance the spirit that answers shares an element the caster already",
-                     "commands. Spirits are drawn to a familiar gate, so an unrelated element is rare",
-                     "but not impossible. Default: 90. Range: 0 to 100.")
-            .defineInRange("spiritCommuneOwnedSchoolChance", 90.0, 0.0, 100.0);
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_RATE_LESSER = BUILDER
-            .comment("Relative weight of a lesser spirit answering. Default: 54. Range: 0 to 1000.")
-            .defineInRange("spiritCommuneRateLesser", 54.0, 0.0, 1000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_RATE_QUASI = BUILDER
-            .comment("Relative weight of a quasi spirit. Default: 25. Range: 0 to 1000.")
-            .defineInRange("spiritCommuneRateQuasi", 25.0, 0.0, 1000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_RATE_NORMAL = BUILDER
-            .comment("Relative weight of a normal spirit. Default: 10. Range: 0 to 1000.")
-            .defineInRange("spiritCommuneRateNormal", 10.0, 0.0, 1000.0);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_COMMUNE_RATE_GREAT = BUILDER
-            .comment("Relative weight of a great spirit; high affinity nudges this up at roll time.",
-                     "Default: 1. Range: 0 to 1000.")
-            .defineInRange("spiritCommuneRateGreat", 1.0, 0.0, 1000.0);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_SPELL_CAP_LESSER = BUILDER
-            .comment("Highest total mana cost of a spell a LESSER spirit can grant its contractor.",
-                     "Spirits only teach what they can carry, so grade gates the spell list.",
-                     "Default: 250. Range: 0 to 1000000.")
-            .defineInRange("spiritSpellCapLesser", 250, 0, 1000000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_SPELL_CAP_QUASI = BUILDER
-            .comment("Spell cost ceiling granted by a quasi spirit. Default: 500. Range: 0 to 1000000.")
-            .defineInRange("spiritSpellCapQuasi", 500, 0, 1000000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_SPELL_CAP_NORMAL = BUILDER
-            .comment("Spell cost ceiling granted by a normal spirit. Default: 750. Range: 0 to 1000000.")
-            .defineInRange("spiritSpellCapNormal", 750, 0, 1000000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_SPELL_CAP_GREAT = BUILDER
-            .comment("Spell cost ceiling granted by a great or NAMED spirit. Set high enough to cover",
-                     "every spell, but kept configurable so it can be tightened.",
-                     "Default: 1500. Range: 0 to 1000000.")
-            .defineInRange("spiritSpellCapGreat", 1500, 0, 1000000);
 
     public static final ForgeConfigSpec.IntValue MAGIC_SPELL_CAP_NOVICE = BUILDER
             .comment("Highest total mana cost of a spell a player may cast from their OWN gate while their",
@@ -401,53 +309,11 @@ public final class ConfigMagic {
                      "Default: 80. Range: 1 to 10000.")
             .defineInRange("magicSpellLevelMaster", 80, 1, 10000);
 
-    public static final ForgeConfigSpec.IntValue SPIRIT_LEVEL_MAX = BUILDER
-            .comment("Highest level a spirit can reach. Default: 100. Range: 1 to 10000.")
-            .defineInRange("spiritLevelMax", 100, 1, 10000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_LEVEL_QUASI = BUILDER
-            .comment("Level at which a lesser spirit becomes quasi. Spirits grow into higher grades, so",
-                     "a lesser spirit kept and used long enough eventually becomes a great one.",
-                     "Default: 15. Range: 1 to 10000.")
-            .defineInRange("spiritLevelQuasi", 15, 1, 10000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_LEVEL_NORMAL = BUILDER
-            .comment("Level at which a quasi spirit becomes normal. Default: 40. Range: 1 to 10000.")
-            .defineInRange("spiritLevelNormal", 40, 1, 10000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_LEVEL_GREAT = BUILDER
-            .comment("Level at which a normal spirit becomes great. Default: 80. Range: 1 to 10000.")
-            .defineInRange("spiritLevelGreat", 80, 1, 10000);
-    public static final ForgeConfigSpec.IntValue SPIRIT_POOL_LESSER = BUILDER
-            .comment("Mana pool a single contracted lesser spirit contributes. Elemental spirits have no",
-                     "body, so their pool is a flat figure per rank rather than health-derived.",
-                     "Default: 100. Range: 1 to 1000000.")
-            .defineInRange("spiritPoolLesser", 100, 1, 1000000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_POOL_QUASI = BUILDER
-            .comment("Mana pool a single contracted quasi spirit contributes. Default: 250. Range: 1 to 1000000.")
-            .defineInRange("spiritPoolQuasi", 250, 1, 1000000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_POOL_NORMAL = BUILDER
-            .comment("Mana pool a single contracted normal spirit contributes. Default: 500. Range: 1 to 1000000.")
-            .defineInRange("spiritPoolNormal", 500, 1, 1000000);
-
-    public static final ForgeConfigSpec.IntValue SPIRIT_POOL_GREAT = BUILDER
-            .comment("Mana pool a single contracted great spirit contributes. Default: 1000. Range: 1 to 1000000.")
-            .defineInRange("spiritPoolGreat", 1000, 1, 1000000);
-
     public static final ForgeConfigSpec.BooleanValue CHANT_LOCAL_ONLY = BUILDER
             .comment("Whether spell chant messages are local. When true they reach only players within",
                      "64 blocks of the caster, in the same dimension. When false every chant is announced",
                      "server-wide. Applies to players and casting spirits alike. Default: true.")
             .define("chantLocalOnly", true);
-
-    public static final ForgeConfigSpec.DoubleValue SPIRIT_SIPHON_PERCENT = BUILDER
-            .comment("Percent of the normal mana charge rate a contracted spirit siphons from its user.",
-                     "Spirits cannot draw mana from the atmosphere the way gate-bearers do — they feed off",
-                     "their contractor instead, and only while that player permits it. Applies to spirits in",
-                     "general, not just Beatrice. Default: 50. Range: 0 to 1000.")
-            .defineInRange("spiritSiphonPercent", 50.0, 0.0, 1000.0);
 
     public static final ForgeConfigSpec.IntValue MOB_CAST_ATTEMPT_SECONDS = BUILDER
             .comment("How often (in seconds) a magic-user mob with a target considers starting a spell.",

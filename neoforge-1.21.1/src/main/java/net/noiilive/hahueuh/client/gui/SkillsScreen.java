@@ -65,6 +65,7 @@ public final class SkillsScreen extends BookPageScreen {
             case MISC_SKILLS -> ownedAuthorities(true);
             case MAGIC_SKILLS -> magicCategories();
             case SPIRITUAL_ARTS -> spiritualCategories();
+            case DIVINE_PROTECTIONS -> protectionCategories();
             default -> List.of();
         };
     }
@@ -83,6 +84,18 @@ public final class SkillsScreen extends BookPageScreen {
         return list;
     }
 
+    private static List<Authority> protectionCategories() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return List.of();
+        List<Authority> list = new ArrayList<>();
+        for (net.minecraft.resources.ResourceLocation id : net.noiilive.hahueuh.DivineProtections.held(player)) {
+            var protection = net.noiilive.hahueuh.DivineProtections.get(id);
+            if (protection == null || !protection.hasActiveSkills()) continue;
+            AuthorityRegistry.get(protection.authorityId()).ifPresent(list::add);
+        }
+        return list;
+    }
+
     private static List<Authority> magicCategories() {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (player == null) return List.of();
@@ -96,6 +109,16 @@ public final class SkillsScreen extends BookPageScreen {
             }
         }
         return list;
+    }
+
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> availableAuthorities() {
+        java.util.Set<net.minecraft.resources.ResourceLocation> ids = new java.util.HashSet<>();
+        for (Authority a : ownedAuthorities(false)) ids.add(a.id());
+        for (Authority a : ownedAuthorities(true)) ids.add(a.id());
+        for (Authority a : spiritualCategories()) ids.add(a.id());
+        for (Authority a : protectionCategories()) ids.add(a.id());
+        for (Authority a : magicCategories()) ids.add(a.id());
+        return ids;
     }
 
     private static List<Authority> ownedAuthorities(boolean fingerOnly) {

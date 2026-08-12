@@ -104,6 +104,10 @@ public final class HahUeuhClientSetup {
                         net.noiilive.hahueuh.client.SpiritParticle.Provider::new);
             }
         }
+        event.registerSpriteSet(net.noiilive.hahueuh.ModParticles.BLOOD_DRIP.get(),
+                net.noiilive.hahueuh.client.BloodParticle.DripProvider::new);
+        event.registerSpriteSet(net.noiilive.hahueuh.ModParticles.BLOOD_LAND.get(),
+                net.noiilive.hahueuh.client.BloodParticle.LandProvider::new);
     }
 
     @SubscribeEvent

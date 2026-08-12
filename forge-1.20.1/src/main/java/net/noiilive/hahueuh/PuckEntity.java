@@ -105,11 +105,14 @@ this.entityData.define(DATA_DISSOLVING, false);
         if (isDissolving()) {
             dissolveTicks++;
             if (!this.level().isClientSide && dissolveTicks >= FADE_TICKS) {
+                SpiritRecall.forget(this);
                 this.discard();
                 return;
             }
         }
         if (!this.level().isClientSide) {
+            SpiritRecall.noteEvery(this);
+            manaBand = SpiritChatter.tick(this, NamedSpirit.PUCK, manaBand);
             setFlyingPose(!this.onGround() || this.getDeltaMovement().y > 0.01);
         } else {
             updateAnimations();
@@ -141,12 +144,18 @@ this.entityData.define(DATA_DISSOLVING, false);
         }
     }
 
+    private int manaBand = -1;
+
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (this.level().isClientSide) {
             return this.isOwnedBy(player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
         if (!this.isOwnedBy(player)) return InteractionResult.PASS;
+        if (!player.isShiftKeyDown()) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer served) PuckSiphon.cycle(served);
+            return InteractionResult.SUCCESS;
+        }
         PuckAnchor.recall(this, player);
         return InteractionResult.SUCCESS;
     }

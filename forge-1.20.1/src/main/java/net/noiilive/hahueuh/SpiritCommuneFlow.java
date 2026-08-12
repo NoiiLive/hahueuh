@@ -16,6 +16,7 @@ public final class SpiritCommuneFlow {
     }
 
     public static void attempt(ServerPlayer player) {
+        if (OdLagna.refusesSpirits(player)) return;
         if (player.getRandom().nextDouble() * 100.0 >= SpiritCommune.successChance(player)) {
             player.displayClientMessage(Component.translatable("hahueuh.message.commune_failed")
                     .withStyle(ChatFormatting.DARK_GRAY), true);

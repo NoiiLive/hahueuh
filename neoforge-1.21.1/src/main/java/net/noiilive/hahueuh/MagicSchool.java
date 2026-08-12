@@ -50,14 +50,30 @@ public enum MagicSchool {
     }
 
     public boolean acquiredBy(IAttachmentHolder holder) {
+        return acquiredNatively(holder) || grantedBySpirit(holder);
+    }
+
+    public ResourceLocation affinityProtectionId() {
+        return ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "affinity_" + id);
+    }
+
+    public boolean rolledNatively(IAttachmentHolder holder) {
         if (this == GENERAL) return true;
-        if ((holder.getData(ModAttachments.PLAYER_MAGIC_SCHOOLS.get()) & bit()) != 0) return true;
-        return grantedBySpirit(holder);
+        return (holder.getData(ModAttachments.PLAYER_MAGIC_SCHOOLS.get()) & bit()) != 0;
+    }
+
+    public boolean grantedByProtection(IAttachmentHolder holder) {
+        if (this == GENERAL) return false;
+        if (Sorcery.heldBy(holder)) return true;
+        return holder instanceof net.minecraft.world.entity.player.Player player
+                && DivineProtections.has(player, affinityProtectionId());
     }
 
     public boolean acquiredNatively(IAttachmentHolder holder) {
+        if (OdLagna.heldBy(holder)) return false;
         if (this == GENERAL) return true;
-        return (holder.getData(ModAttachments.PLAYER_MAGIC_SCHOOLS.get()) & bit()) != 0;
+        if ((holder.getData(ModAttachments.PLAYER_MAGIC_SCHOOLS.get()) & bit()) != 0) return true;
+        return grantedByProtection(holder);
     }
 
     public boolean grantedBySpirit(IAttachmentHolder holder) {
@@ -78,7 +94,7 @@ public enum MagicSchool {
     }
 
     public static boolean canUseGeneralMagic(IAttachmentHolder holder) {
-        GateStatus status = holder.getData(ModAttachments.PLAYER_GATE_STATUS.get());
+        GateStatus status = MagicGate.statusOf(holder);
         if (status == GateStatus.DESTROYED) return false;
         if (status == GateStatus.DEFECTIVE) {
             return GateDefectiveVariant.byOrdinal(holder.getData(ModAttachments.PLAYER_GATE_DEFECTIVE_VARIANT.get()))
@@ -88,7 +104,7 @@ public enum MagicSchool {
     }
 
     public static boolean canReleaseMagic(IAttachmentHolder holder) {
-        GateStatus status = holder.getData(ModAttachments.PLAYER_GATE_STATUS.get());
+        GateStatus status = MagicGate.statusOf(holder);
         if (status == GateStatus.DESTROYED) return false;
         if (status == GateStatus.DEFECTIVE) {
             return GateDefectiveVariant.byOrdinal(holder.getData(ModAttachments.PLAYER_GATE_DEFECTIVE_VARIANT.get()))

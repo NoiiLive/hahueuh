@@ -101,7 +101,7 @@ public final class FingerGrant {
             return;
         }
 
-        int remainingCooldown = owner.isCreative() ? 0 : cooldownRemainingTicks(ownerId);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(owner) ? 0 : cooldownRemainingTicks(ownerId);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             owner.displayClientMessage(Component.translatable("hahueuh.message.finger_cooldown", seconds)
@@ -139,7 +139,7 @@ public final class FingerGrant {
         subordinateOwner.put(subId, ownerId);
         save();
 
-        if (!owner.isCreative()) {
+        if (!PlayerExemptions.skipsCooldowns(owner)) {
             int cooldownSeconds = ConfigSloth.FINGER_GRANT_COOLDOWN_SECONDS.getAsInt();
             if (cooldownSeconds > 0) {
                 cooldownUntilTick.put(ownerId, worldTime() + cooldownSeconds * 20);

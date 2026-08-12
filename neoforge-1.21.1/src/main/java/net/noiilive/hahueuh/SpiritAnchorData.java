@@ -25,19 +25,19 @@ public record SpiritAnchorData(NamedSpirit named, MagicSchool school, SpiritRank
 
     public int capacity() {
         return isNamed()
-                ? Math.max(1, (int) Math.round(named.baseHealth * ConfigMagic.SPIRIT_MANA_PER_HEALTH_NAMED.get()))
+                ? Math.max(1, (int) Math.round(named.baseHealth * ConfigSpirit.SPIRIT_MANA_PER_HEALTH_NAMED.get()))
                 : SpiritMana.poolFor(rank);
     }
 
     public int output() {
         return isNamed()
-                ? namedShare(named.outputPercent, ConfigMagic.GATE_OUTPUT_MAX.getAsInt())
+                ? namedShare(named.outputPercent(), ConfigMagic.GATE_OUTPUT_MAX.getAsInt())
                 : SpiritMana.gateShare(rank, ConfigMagic.GATE_OUTPUT_MAX.getAsInt());
     }
 
     public int efficiency() {
         return isNamed()
-                ? namedShare(named.efficiencyPercent, ConfigMagic.GATE_EFFICIENCY_MAX.getAsInt())
+                ? namedShare(named.efficiencyPercent(), ConfigMagic.GATE_EFFICIENCY_MAX.getAsInt())
                 : SpiritMana.gateShare(rank, ConfigMagic.GATE_EFFICIENCY_MAX.getAsInt());
     }
 
@@ -45,9 +45,15 @@ public record SpiritAnchorData(NamedSpirit named, MagicSchool school, SpiritRank
         return Math.max(1, Math.round(max * percent / 100.0f));
     }
 
+    public int overchargeCeiling() {
+        int cap = capacity();
+        return cap + (int) Math.round(cap * ConfigMagic.OVERCHARGE_FREE_HEADROOM_PERCENT.get() / 100.0);
+    }
+
     public SpiritAnchorData withMana(int value) {
+        int max = isNamed() ? overchargeCeiling() : capacity();
         return new SpiritAnchorData(named, school, rank,
-                Math.max(0, Math.min(value, capacity())), spiritId, owner, name, level, exp, renamed);
+                Math.max(0, Math.min(value, max)), spiritId, owner, name, level, exp, renamed);
     }
 
     public SpiritAnchorData withLevel(int newLevel, int newExp) {

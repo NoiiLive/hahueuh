@@ -51,14 +51,29 @@ public enum MagicSchool {
     }
 
     public boolean acquiredBy(PlayerData data) {
+        return acquiredNatively(data) || grantedBySpirit(data);
+    }
+
+    public ResourceLocation affinityProtectionId() {
+        return new ResourceLocation(HahUeuh.MODID, "affinity_" + id);
+    }
+
+    public boolean rolledNatively(PlayerData data) {
         if (this == GENERAL) return true;
-        if ((data.getMagicSchools() & bit()) != 0) return true;
-        return grantedBySpirit(data);
+        return (data.getMagicSchools() & bit()) != 0;
+    }
+
+    public boolean grantedByProtection(PlayerData data) {
+        if (this == GENERAL) return false;
+        if (Sorcery.heldBy(data)) return true;
+        return DivineProtections.heldIn(data.getDivineProtections()).contains(affinityProtectionId());
     }
 
     public boolean acquiredNatively(PlayerData data) {
+        if (OdLagna.heldBy(data)) return false;
         if (this == GENERAL) return true;
-        return (data.getMagicSchools() & bit()) != 0;
+        if ((data.getMagicSchools() & bit()) != 0) return true;
+        return grantedByProtection(data);
     }
 
     public boolean grantedBySpirit(PlayerData data) {
@@ -79,7 +94,7 @@ public enum MagicSchool {
     }
 
     public static boolean canUseGeneralMagic(PlayerData data) {
-        GateStatus status = data.getGateStatus();
+        GateStatus status = MagicGate.statusOf(data);
         if (status == GateStatus.DESTROYED) return false;
         if (status == GateStatus.DEFECTIVE) {
             return GateDefectiveVariant.byOrdinal(data.getGateDefectiveVariant())
@@ -89,7 +104,7 @@ public enum MagicSchool {
     }
 
     public static boolean canReleaseMagic(PlayerData data) {
-        GateStatus status = data.getGateStatus();
+        GateStatus status = MagicGate.statusOf(data);
         if (status == GateStatus.DESTROYED) return false;
         if (status == GateStatus.DEFECTIVE) {
             return GateDefectiveVariant.byOrdinal(data.getGateDefectiveVariant())

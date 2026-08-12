@@ -14,6 +14,12 @@ public final class ModParticles {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
             DeferredRegister.create(Registries.PARTICLE_TYPE, HahUeuh.MODID);
 
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_DRIP =
+            PARTICLE_TYPES.register("blood_drip", () -> new SimpleParticleType(false));
+
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_LAND =
+            PARTICLE_TYPES.register("blood_land", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 

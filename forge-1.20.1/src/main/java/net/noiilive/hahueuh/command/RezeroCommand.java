@@ -1,5 +1,7 @@
 package net.noiilive.hahueuh.command;
 
+import net.noiilive.hahueuh.ConfigSpirit;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -135,7 +137,9 @@ public class RezeroCommand {
                         .then(Commands.literal("cooldown")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("value", BoolArgumentType.bool())
-                                                .executes(RezeroCommand::runSetCooldownsEnabled))))
+                                                .executes(RezeroCommand::runSetCooldownsEnabled))
+                                        .then(Commands.literal("reset")
+                                                .executes(RezeroCommand::runResetCooldowns))))
                         .then(Commands.literal("manacost")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("value", BoolArgumentType.bool())
@@ -263,6 +267,8 @@ public class RezeroCommand {
                                         .then(Commands.argument("value", BoolArgumentType.bool())
                                                 .executes(ctx -> runSetWitchFactor(ctx, WitchFactorAuthority.GREED))))))
                 .then(magicCommand())
+                .then(protectionCommand())
+                .then(dataCommand())
                 .then(Commands.literal("chunkmana")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("get")
@@ -378,6 +384,7 @@ public class RezeroCommand {
                     "hahueuh.message.witch_factor_reassigned", "hahueuh.authority.sloth");
         }
         am.setWitchFactorSloth(target.getUUID(), value);
+        if (value) net.noiilive.hahueuh.DivineProtections.stripForWitchFactor(target);
 
         ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.sloth_witch_factor_set",
                 target.getName(), String.valueOf(value)
@@ -405,6 +412,7 @@ public class RezeroCommand {
                     "hahueuh.message.witch_factor_reassigned", "hahueuh.authority.greed");
         }
         am.setWitchFactorGreed(target.getUUID(), value);
+        if (value) net.noiilive.hahueuh.DivineProtections.stripForWitchFactor(target);
 
         ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.greed_witch_factor_set",
                 target.getName(), String.valueOf(value)
@@ -687,7 +695,7 @@ public class RezeroCommand {
 
     private static int runGetGate(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-        GateStatus gate = PlayerData.get(target).getGateStatus();
+        GateStatus gate = net.noiilive.hahueuh.MagicGate.statusOf(PlayerData.get(target));
         ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.gate_get",
                 target.getName(), Component.translatable(gate.translationKey)
         ).withStyle(ChatFormatting.LIGHT_PURPLE), false);
@@ -813,6 +821,8 @@ public class RezeroCommand {
                                 .then(Commands.literal("set")
                                         .then(Commands.argument("value", IntegerArgumentType.integer(0))
                                                 .executes(RezeroCommand::runSetSpiritAffinity))))
+                        .then(Commands.literal("recall")
+                                .executes(RezeroCommand::runSpiritRecall))
                         .then(Commands.literal("unanchor")
                                 .executes(RezeroCommand::runSpiritUnanchorList)
                                 .then(Commands.literal("all").executes(RezeroCommand::runSpiritUnanchorAll))
@@ -823,6 +833,16 @@ public class RezeroCommand {
                         .then(remove.requires(source -> source.hasPermission(2))));
     }
 
+    private static int runSpiritRecall(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        int recalled = net.noiilive.hahueuh.SpiritRecall.recall(target, true);
+        Component message = recalled > 0
+                ? Component.translatable("hahueuh.command.spirit_recalled", recalled, target.getName())
+                : Component.translatable("hahueuh.command.spirit_recall_none", target.getName());
+        ctx.getSource().sendSuccess(() -> message.copy().withStyle(ChatFormatting.GREEN), true);
+        return recalled;
+    }
+
     private static int runSetCooldownsEnabled(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         boolean value = BoolArgumentType.getBool(ctx, "value");
@@ -831,6 +851,12 @@ public class RezeroCommand {
                 value ? "hahueuh.command.cooldowns_on" : "hahueuh.command.cooldowns_off",
                 target.getName()).withStyle(ChatFormatting.GREEN), true);
         return value ? 1 : 0;
+    }
+
+    private static int runResetCooldowns(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        net.noiilive.hahueuh.AbilityCooldownResync.clearAllFor(target);
+        return feedback(ctx, "hahueuh.command.cooldowns_reset", target.getName());
     }
 
     private static int runSetManaCostEnabled(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -845,7 +871,7 @@ public class RezeroCommand {
 
     private static int runSetSpiritAffinity(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-        int max = ConfigMagic.SPIRIT_AFFINITY_MAX.get();
+        int max = ConfigSpirit.SPIRIT_AFFINITY_MAX.get();
         int requested = IntegerArgumentType.getInteger(ctx, "value");
         int value = Math.max(0, Math.min(requested, max));
         net.noiilive.hahueuh.SpiritAffinity.set(target, value);
@@ -859,7 +885,7 @@ public class RezeroCommand {
     private static int runSpiritAffinity(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         int value = net.noiilive.hahueuh.SpiritAffinity.get(target);
-        int max = ConfigMagic.SPIRIT_AFFINITY_MAX.get();
+        int max = ConfigSpirit.SPIRIT_AFFINITY_MAX.get();
         int percent = (int) Math.round(value * 100.0 / Math.max(1, max));
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "hahueuh.command.spirit_affinity", value, max, percent), false);
@@ -1077,6 +1103,382 @@ public class RezeroCommand {
         return 1;
     }
 
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> dataCommand() {
+        return Commands.literal("data")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.literal("preset")
+                                .then(Commands.literal("subaru").executes(RezeroCommand::runPresetSubaru))
+                                .then(Commands.literal("reinhard").executes(RezeroCommand::runPresetReinhard)))
+                        .then(Commands.literal("reset").executes(RezeroCommand::runDataReset)));
+    }
+
+    private static void wipePlayerData(ServerPlayer target) {
+        PlayerData data = PlayerData.get(target);
+        if (data == null) return;
+        data.deserializeNBT(new net.minecraft.nbt.CompoundTag());
+        for (net.noiilive.hahueuh.network.PlayerStat stat : net.noiilive.hahueuh.network.PlayerStat.ORDERED) {
+            data.setTempStat(stat.ordinal(), 0);
+        }
+        PlayerDataEvents.sync(target);
+    }
+
+    private static int runDataReset(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        MinecraftServer server = ctx.getSource().getServer();
+        PlayerAuthorityManager am = HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager();
+        java.util.UUID uuid = target.getUUID();
+
+        for (net.minecraft.resources.ResourceLocation id : net.noiilive.hahueuh.DivineProtections.held(target)) {
+            net.noiilive.hahueuh.DivineProtections.DivineProtection protection =
+                    net.noiilive.hahueuh.DivineProtections.get(id);
+            if (protection != null && protection.unique()) {
+                net.noiilive.hahueuh.DivineProtectionOwners.get(server).clearOwner(id, uuid);
+            }
+        }
+
+        am.setReturnByDeath(uuid, false);
+        am.setDomain(uuid, false);
+        am.setSloth(uuid, false);
+        am.setWitchFactorSloth(uuid, false);
+        am.setGreed(uuid, false);
+        am.setWitchFactorGreed(uuid, false);
+        am.setSageCandidate(uuid, false);
+        HahUeuh.SLOTH_COMPAT.setScore(uuid, 0);
+        HahUeuh.GREED_COMPAT.setScore(uuid, 0);
+        HahUeuh.SNAPSHOT_MANAGER.sendAuthoritiesTo(target);
+
+        net.noiilive.hahueuh.ProtectionTimers.get(server).clearFor(uuid);
+        wipePlayerData(target);
+
+        net.noiilive.hahueuh.PlayerLifespan.ensureRolled(target);
+        net.noiilive.hahueuh.StartingMagic.ensureRolled(target);
+        GateDefectiveState.ensureRolled(target);
+        GateStrain.ensureRolled(target);
+        PlayerStats.ensureRolled(target);
+        net.noiilive.hahueuh.DivineProtections.ensureRolled(target);
+        net.noiilive.hahueuh.SpiritAffinity.get(target);
+        BookOfLifeStats.setOdToMax(target);
+
+        return feedback(ctx, "hahueuh.command.data_reset", target.getName());
+    }
+
+    private static void clearForPreset(ServerPlayer target, MinecraftServer server) {
+        PlayerAuthorityManager am = HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager();
+        java.util.UUID uuid = target.getUUID();
+
+        for (net.minecraft.resources.ResourceLocation id : net.noiilive.hahueuh.DivineProtections.held(target)) {
+            net.noiilive.hahueuh.DivineProtections.DivineProtection protection =
+                    net.noiilive.hahueuh.DivineProtections.get(id);
+            if (protection != null && protection.unique()) {
+                net.noiilive.hahueuh.DivineProtectionOwners.get(server).clearOwner(id, uuid);
+            }
+        }
+
+        am.setReturnByDeath(uuid, false);
+        am.setDomain(uuid, false);
+        am.setSloth(uuid, false);
+        am.setWitchFactorSloth(uuid, false);
+        am.setGreed(uuid, false);
+        am.setWitchFactorGreed(uuid, false);
+        am.setSageCandidate(uuid, false);
+        HahUeuh.SLOTH_COMPAT.setScore(uuid, 0);
+        HahUeuh.GREED_COMPAT.setScore(uuid, 0);
+
+        net.noiilive.hahueuh.ProtectionTimers.get(server).clearFor(uuid);
+        wipePlayerData(target);
+
+        net.noiilive.hahueuh.PlayerLifespan.ensureRolled(target);
+        net.noiilive.hahueuh.StartingMagic.ensureRolled(target);
+        GateDefectiveState.ensureRolled(target);
+        GateStrain.ensureRolled(target);
+        PlayerStats.ensureRolled(target);
+        net.noiilive.hahueuh.DivineProtections.set(target, java.util.List.of());
+        net.noiilive.hahueuh.SpiritAffinity.get(target);
+        HahUeuh.SNAPSHOT_MANAGER.sendAuthoritiesTo(target);
+    }
+
+    private static void presetStat(ServerPlayer target, PlayerStat stat, int capacity, int proficiency) {
+        PlayerStats.setCapacity(target, stat, capacity);
+        PlayerStats.setProficiency(target, stat, proficiency);
+    }
+
+    private static void presetGive(ServerPlayer target, net.minecraft.world.item.ItemStack stack) {
+        if (!target.getInventory().add(stack)) target.drop(stack, false);
+    }
+
+    private static final net.minecraft.resources.ResourceLocation[] REINHARD_PROTECTIONS = {
+            net.noiilive.hahueuh.OdLagna.PROTECTION_ID,
+            net.noiilive.hahueuh.SwordSaint.PROTECTION_ID,
+            net.noiilive.hahueuh.Phoenix.PROTECTION_ID,
+            net.noiilive.hahueuh.Judgement.PROTECTION_ID,
+            net.noiilive.hahueuh.ArrowEvasion.PROTECTION_ID,
+            net.noiilive.hahueuh.ArrowStriking.PROTECTION_ID,
+            net.noiilive.hahueuh.AntiMalignance.PROTECTION_ID,
+            net.noiilive.hahueuh.SwiftRunning.PROTECTION_ID,
+            net.noiilive.hahueuh.RidingAnimals.PROTECTION_ID,
+            net.noiilive.hahueuh.Initiative.PROTECTION_ID,
+            net.noiilive.hahueuh.FirstSight.PROTECTION_ID,
+            net.noiilive.hahueuh.SecondComing.PROTECTION_ID,
+            net.noiilive.hahueuh.StatMastery.UNARMED_COMBAT_ID,
+            net.noiilive.hahueuh.StatMastery.WEAPON_GOD_ID,
+            net.noiilive.hahueuh.Lakes.PROTECTION_ID,
+            net.noiilive.hahueuh.Clouds.PROTECTION_ID,
+            net.noiilive.hahueuh.LightningCloud.PROTECTION_ID,
+            net.noiilive.hahueuh.BlessedFood.FLAVOR_KING_ID,
+            net.noiilive.hahueuh.BlessedFood.ROASTED_FOOD_ID,
+            net.noiilive.hahueuh.Training.PROTECTION_ID,
+            net.noiilive.hahueuh.Instruction.PROTECTION_ID,
+            net.noiilive.hahueuh.Detoxification.PROTECTION_ID,
+            net.noiilive.hahueuh.SheddingBlood.PROTECTION_ID,
+            net.noiilive.hahueuh.Vegetation.PROTECTION_ID,
+            net.noiilive.hahueuh.AirDashing.PROTECTION_ID,
+            net.noiilive.hahueuh.Fireplay.PROTECTION_ID,
+            net.noiilive.hahueuh.Telepathy.PROTECTION_ID,
+    };
+
+    private static int runPresetReinhard(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        clearForPreset(target, ctx.getSource().getServer());
+
+        for (MagicSchool school : MagicSchool.ELEMENTS) school.grant(target, false);
+
+        PlayerData.get(target).setGateStatus(GateStatus.DEFECTIVE);
+        PlayerData.get(target).setGateDefectiveVariant(
+                net.noiilive.hahueuh.network.GateDefectiveVariant.NO_RELEASE.ordinal());
+        PlayerData.get(target).setGateOutput(1);
+        PlayerData.get(target).setGateEfficiency(1);
+        net.noiilive.hahueuh.SpiritAffinity.set(target, 1);
+
+        PlayerData.get(target).setRace(PlayerRace.HUMAN);
+        PlayerData.get(target).setLifespan(200);
+        PlayerData.get(target).setAge(19);
+        PlayerDataEvents.sync(target);
+        BookOfLifeStats.clampToMax(target);
+        BookOfLifeStats.setOdToMax(target);
+        BookOfLifeAging.checkOldAge(target);
+
+        presetStat(target, PlayerStat.TENACITY, 10, 10);
+        presetStat(target, PlayerStat.FORTITUDE, 10, 10);
+        presetStat(target, PlayerStat.STRENGTH, 10, 10);
+        presetStat(target, PlayerStat.REFLEXES, 10, 10);
+        presetStat(target, PlayerStat.MAGIC, 1, 1);
+        presetStat(target, PlayerStat.COMBAT, 10, 10);
+
+        for (net.minecraft.resources.ResourceLocation id : REINHARD_PROTECTIONS) {
+            net.noiilive.hahueuh.DivineProtections.grant(target, id);
+        }
+
+        presetGive(target, new net.minecraft.world.item.ItemStack(
+                net.noiilive.hahueuh.ModItems.DRAGON_SWORD_REID.get()));
+
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.preset_applied",
+                "Reinhard", target.getName()).withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static int runPresetSubaru(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        PlayerAuthorityManager am = HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager();
+
+        clearForPreset(target, ctx.getSource().getServer());
+
+        enforceSingleHolder(ctx, target, am.holdersOfReturnByDeath(), am::setReturnByDeath,
+                "hahueuh.message.authority_reassigned", "hahueuh.authority.return_by_death");
+        am.setReturnByDeath(target.getUUID(), true);
+
+        HahUeuh.SLOTH_COMPAT.ensureStartingScore(target.getUUID());
+        defaultGrantWitchFactor(target, am.holdersOfWitchFactorSloth(), am::setWitchFactorSloth,
+                WitchFactorAuthority.SLOTH);
+        am.setSloth(target.getUUID(), true);
+        am.setSlothVariant(target.getUUID(), SlothVariant.INVISIBLE_PROVIDENCE);
+        HahUeuh.SLOTH_COMPAT.setScore(target.getUUID(), 90);
+
+        HahUeuh.GREED_COMPAT.ensureStartingScore(target.getUUID());
+        defaultGrantWitchFactor(target, am.holdersOfWitchFactorGreed(), am::setWitchFactorGreed,
+                WitchFactorAuthority.GREED);
+        am.setGreed(target.getUUID(), true);
+        am.setGreedVariant(target.getUUID(), GreedVariant.CORLEONIS);
+        HahUeuh.GREED_COMPAT.setScore(target.getUUID(), 95);
+
+        am.setSageCandidate(target.getUUID(), true);
+        HahUeuh.SNAPSHOT_MANAGER.sendAuthoritiesTo(target);
+
+        MagicSchool.YIN.grant(target, true);
+
+        int namedMask = PlayerData.get(target).getNamedSpirits();
+        if (ConfigMain.SINGLE_NAMED_SPIRIT_HOLDER.get()) {
+            SpiritArts.transferNamed(ctx.getSource().getServer(), NamedSpirit.BEATRICE, target);
+        }
+        PlayerData.get(target).setNamedSpirits(
+                SpiritContracts.withNamed(namedMask, NamedSpirit.BEATRICE, true));
+        SpiritSummons.onNamedContracted(target, NamedSpirit.BEATRICE);
+
+        PlayerData.get(target).setGateStatus(GateStatus.OPEN);
+        PlayerData.get(target).setGateDefectiveVariant(-1);
+        PlayerData.get(target).setGateOutput(
+                Math.min(3, ConfigMagic.GATE_OUTPUT_MAX.get()));
+        PlayerData.get(target).setGateEfficiency(
+                Math.min(1, ConfigMagic.GATE_EFFICIENCY_MAX.get()));
+        net.noiilive.hahueuh.SpiritAffinity.set(target, 9);
+
+        PlayerData.get(target).setRace(PlayerRace.HUMAN);
+        PlayerData.get(target).setLifespan(112);
+        PlayerData.get(target).setAge(17);
+        PlayerDataEvents.sync(target);
+        BookOfLifeStats.clampToMax(target);
+        BookOfLifeStats.setOdToMax(target);
+        BookOfLifeAging.checkOldAge(target);
+
+        presetStat(target, PlayerStat.TENACITY, 10, 4);
+        presetStat(target, PlayerStat.FORTITUDE, 3, 2);
+        presetStat(target, PlayerStat.STRENGTH, 2, 1);
+        presetStat(target, PlayerStat.REFLEXES, 3, 1);
+        presetStat(target, PlayerStat.MAGIC, 3, 2);
+        presetStat(target, PlayerStat.COMBAT, 2, 1);
+
+        presetGive(target, new net.minecraft.world.item.ItemStack(net.noiilive.hahueuh.ModItems.SUBARU_JACKET.get()));
+        presetGive(target, new net.minecraft.world.item.ItemStack(net.noiilive.hahueuh.ModItems.SUBARU_PANTS.get()));
+        presetGive(target, new net.minecraft.world.item.ItemStack(net.noiilive.hahueuh.ModItems.SUBARU_SHOES.get()));
+        presetGive(target, new net.minecraft.world.item.ItemStack(net.noiilive.hahueuh.ModItems.GUILTYWHIP.get()));
+
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.preset_applied",
+                "Subaru", target.getName()).withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> protectionCommand() {
+        return Commands.literal("protection")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.literal("get").executes(RezeroCommand::runProtectionGet))
+                        .then(Commands.literal("reroll").executes(RezeroCommand::runProtectionReroll))
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("protection", StringArgumentType.greedyString())
+                                        .suggests(RezeroCommand::suggestProtections)
+                                        .executes(RezeroCommand::runProtectionAdd)))
+                        .then(Commands.literal("remove")
+                                .then(Commands.literal("all").executes(RezeroCommand::runProtectionRemoveAll))
+                                .then(Commands.argument("protection", StringArgumentType.greedyString())
+                                        .suggests(RezeroCommand::suggestHeldProtections)
+                                        .executes(RezeroCommand::runProtectionRemove))));
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestHeldProtections(
+            CommandContext<CommandSourceStack> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        String remaining = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+        try {
+            ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+            for (net.minecraft.resources.ResourceLocation id : net.noiilive.hahueuh.DivineProtections.held(target)) {
+                String key = id.toString();
+                if (key.toLowerCase(java.util.Locale.ROOT).startsWith(remaining)) builder.suggest(key);
+            }
+        } catch (CommandSyntaxException ignored) {
+        }
+        return builder.buildFuture();
+    }
+
+    private static int runProtectionRemoveAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        java.util.List<net.minecraft.resources.ResourceLocation> held =
+                net.noiilive.hahueuh.DivineProtections.held(target);
+        if (held.isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_none", target.getName()));
+            return 0;
+        }
+        net.noiilive.hahueuh.DivineProtections.set(target, java.util.List.of());
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.protection_removed_all",
+                held.size(), target.getName()).withStyle(ChatFormatting.YELLOW), true);
+        return held.size();
+    }
+
+    private static int runProtectionRemove(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        String raw = StringArgumentType.getString(ctx, "protection").trim();
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(
+                raw.contains(":") ? raw : net.noiilive.hahueuh.HahUeuh.MODID + ":" + raw);
+        var protection = id == null ? null : net.noiilive.hahueuh.DivineProtections.get(id);
+        if (protection == null) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_unknown", raw));
+            return 0;
+        }
+        Component name = net.noiilive.hahueuh.DivineProtections.displayNameFor(target, id);
+        if (!net.noiilive.hahueuh.DivineProtections.revoke(target, id)) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_not_held",
+                    target.getName(), name));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.protection_removed",
+                name, target.getName()).withStyle(ChatFormatting.YELLOW), true);
+        return 1;
+    }
+
+    private static int runProtectionGet(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        java.util.List<net.minecraft.resources.ResourceLocation> held =
+                net.noiilive.hahueuh.DivineProtections.held(target);
+        if (held.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable(
+                    "hahueuh.command.protection_none", target.getName()).withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "hahueuh.command.protection_get", target.getName(), held.size()).withStyle(ChatFormatting.AQUA), false);
+        for (net.minecraft.resources.ResourceLocation id : held) {
+            var protection = net.noiilive.hahueuh.DivineProtections.get(id);
+            var rarity = net.noiilive.hahueuh.DivineProtections.rarityOf(id);
+            Component name = net.noiilive.hahueuh.DivineProtections.displayNameFor(target, id);
+            ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.protection_entry",
+                    name, rarity == null ? Component.literal("-") : Component.translatable(rarity.translationKey))
+                    .withStyle(rarity == null ? ChatFormatting.GRAY : rarity.colour), false);
+        }
+        return held.size();
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestProtections(
+            CommandContext<CommandSourceStack> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        String remaining = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+        for (var protection : net.noiilive.hahueuh.DivineProtections.all()) {
+            String id = protection.id().toString();
+            if (id.toLowerCase(java.util.Locale.ROOT).startsWith(remaining)
+                    || protection.id().getPath().toLowerCase(java.util.Locale.ROOT).startsWith(remaining)) {
+                builder.suggest(id);
+            }
+        }
+        return builder.buildFuture();
+    }
+
+    private static int runProtectionAdd(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        String raw = StringArgumentType.getString(ctx, "protection").trim();
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(
+                raw.contains(":") ? raw : net.noiilive.hahueuh.HahUeuh.MODID + ":" + raw);
+        var protection = id == null ? null : net.noiilive.hahueuh.DivineProtections.get(id);
+        if (protection == null) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_unknown", raw));
+            return 0;
+        }
+        if (!net.noiilive.hahueuh.DivineProtections.grant(target, id)) {
+            ctx.getSource().sendFailure(Component.translatable("hahueuh.command.protection_already",
+                    target.getName(), protection.displayName()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.protection_added",
+                protection.displayName(), target.getName()).withStyle(ChatFormatting.GREEN), true);
+        target.displayClientMessage(Component.translatable("hahueuh.message.divine_protection_granted",
+                protection.displayName()).withStyle(ChatFormatting.GRAY), false);
+        return 1;
+    }
+
+    private static int runProtectionReroll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        net.noiilive.hahueuh.DivineProtections.reroll(target);
+        int count = net.noiilive.hahueuh.DivineProtections.held(target).size();
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "hahueuh.command.protection_rerolled", target.getName(), count).withStyle(ChatFormatting.GREEN), true);
+        return count;
+    }
+
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> magicCommand() {
         var playerArg = Commands.argument("player", EntityArgument.player());
         for (MagicSchool school : MagicSchool.ELEMENTS) {
@@ -1085,7 +1487,23 @@ public class RezeroCommand {
                             .then(Commands.argument("value", BoolArgumentType.bool())
                                     .executes(ctx -> runMagicAcquired(ctx, school)))));
         }
+        playerArg.then(Commands.literal("reroll").executes(RezeroCommand::runMagicReroll));
         return Commands.literal("magic").requires(source -> source.hasPermission(2)).then(playerArg);
+    }
+
+    private static int runMagicReroll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+        net.noiilive.hahueuh.StartingMagic.reroll(target);
+        java.util.List<Component> schools = new java.util.ArrayList<>();
+        for (MagicSchool school : MagicSchool.ELEMENTS) {
+            if (school.acquiredNatively(net.noiilive.hahueuh.capability.PlayerData.get(target))) schools.add(Component.translatable(school.translationKey));
+        }
+        Component list = schools.isEmpty()
+                ? Component.translatable("hahueuh.command.magic_reroll_none")
+                : net.minecraft.network.chat.ComponentUtils.formatList(schools, Component.literal(", "));
+        ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.magic_rerolled",
+                target.getName(), list).withStyle(ChatFormatting.GREEN), true);
+        return schools.size();
     }
 
     private static int runMagicAcquired(CommandContext<CommandSourceStack> ctx, MagicSchool school)
@@ -1213,6 +1631,7 @@ public class RezeroCommand {
             case GREED -> am.setWitchFactorGreed(target.getUUID(), value);
             case NONE -> {}
         }
+        if (value) net.noiilive.hahueuh.DivineProtections.stripForWitchFactor(target);
         return feedback(ctx, sin == WitchFactorAuthority.SLOTH
                         ? "hahueuh.command.sloth_witch_factor_set"
                         : "hahueuh.command.greed_witch_factor_set",

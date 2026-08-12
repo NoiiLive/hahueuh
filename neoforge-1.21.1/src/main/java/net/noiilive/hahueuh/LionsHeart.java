@@ -141,7 +141,7 @@ public final class LionsHeart {
             return;
         }
 
-        int remainingCooldown = player.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(player) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             player.displayClientMessage(Component.translatable("hahueuh.message.lions_heart_cooldown", seconds)
@@ -196,7 +196,7 @@ public final class LionsHeart {
         PacketDistributor.sendToPlayer(player, new LionsHeartStatePayload(false));
         player.level().playSound(null, player, ModSounds.LIONSHEART_DEACTIVATE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
 
-        if (!player.isCreative()) {
+        if (!PlayerExemptions.skipsCooldowns(player)) {
             int cooldownSeconds = ConfigGreed.LIONS_HEART_COOLDOWN_SECONDS.getAsInt();
             if (cooldownSeconds > 0) {
                 cooldownUntilTick.put(uuid, server.getTickCount() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(uuid, cooldownSeconds * 20));

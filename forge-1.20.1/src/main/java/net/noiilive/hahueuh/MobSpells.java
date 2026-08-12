@@ -42,10 +42,32 @@ public final class MobSpells {
 
     public static List<Entry> allowedFor(Mob mob) {
         List<Entry> list = new ArrayList<>();
-        for (Entry entry : ALLOWED) {
-            if (MobMagic.hasSchool(mob, entry.school())) list.add(entry);
+        for (int i = 0; i < ALLOWED.size(); i++) {
+            Entry entry = ALLOWED.get(i);
+            if (!MobMagic.hasSchool(mob, entry.school())) continue;
+            if (SpiritAbilityLocks.isLockedFor(mob, i)) continue;
+            list.add(entry);
         }
         return list;
+    }
+
+    public static List<Entry> catalogue() {
+        return ALLOWED;
+    }
+
+    public static List<Entry> catalogueFor(NamedSpirit spirit) {
+        List<Entry> list = new ArrayList<>();
+        for (Entry entry : ALLOWED) {
+            if (spirit.commands(entry.school())) list.add(entry);
+        }
+        return list;
+    }
+
+    public static int catalogueIndex(ResourceLocation id) {
+        for (int i = 0; i < ALLOWED.size(); i++) {
+            if (ALLOWED.get(i).id().equals(id)) return i;
+        }
+        return -1;
     }
 
     public static boolean isAllowed(ResourceLocation id) {

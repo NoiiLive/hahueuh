@@ -5,6 +5,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class ConfigReturnByDeath {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.BooleanValue CHECKPOINT_REQUIRES_ONLINE_PLAYERS = BUILDER
+            .comment("If true, no checkpoint is taken while the server has nobody online. An empty server has",
+                     "nothing to roll back and no loaded chunks worth capturing, so the work is wasted. Turn this",
+                     "off only if something else on your server changes the world while it is empty and you want",
+                     "those changes captured. Default: true.")
+            .define("checkpointRequiresOnlinePlayers", true);
+
     public static final ModConfigSpec.BooleanValue CHECKPOINT_TIMER_ENABLED = BUILDER
             .comment("If true, checkpoints are periodically created on a timer.",
                      "Default: true.")
@@ -31,6 +38,15 @@ public final class ConfigReturnByDeath {
                      "timer interval elapses. E.g. 50 means only half of timer-triggered checkpoints",
                      "actually happen. Default: 100 (always).")
             .defineInRange("checkpointTimerChance", 80, 0, 100);
+
+    public static final ModConfigSpec.IntValue CHECKPOINT_MENU_DEFER_MAX_SECONDS = BUILDER
+            .comment("How long a due checkpoint will wait for players to close their inventories before",
+                     "it goes ahead anyway. While a checkpoint is queued no further ones are triggered, and",
+                     "it fires the moment the last menu closes -- so nobody gets a screen yanked shut mid-use.",
+                     "Set to 0 to disable queuing entirely and restore the old behaviour of force-closing any",
+                     "open menu immediately. Domain checkpoints ignore this: they must capture on demand.",
+                     "Default: 60. Range: 0 to 3600.")
+            .defineInRange("checkpointMenuDeferMaxSeconds", 60, 0, 3600);
 
 
     public static final ModConfigSpec.BooleanValue CHECKPOINT_ON_ADVANCEMENT_ENABLED = BUILDER

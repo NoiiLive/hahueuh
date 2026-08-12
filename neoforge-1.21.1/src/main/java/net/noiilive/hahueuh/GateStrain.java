@@ -57,6 +57,7 @@ public final class GateStrain {
     }
 
     private static void applyThresholds(ServerPlayer player, int strain) {
+        if (MagicGate.forcedOpen(player)) return;
         GateStatus current = player.getData(ModAttachments.PLAYER_GATE_STATUS.get());
         if (current != GateStatus.OPEN && current != GateStatus.DAMAGED) return;
 

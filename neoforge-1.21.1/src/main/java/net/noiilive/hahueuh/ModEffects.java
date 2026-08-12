@@ -34,5 +34,8 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, MobEffect> INCREASED_GRAVITY = MOB_EFFECTS.register("increased_gravity",
             () -> new IncreasedGravityEffect(MobEffectCategory.HARMFUL, 0x6B4A2A));
 
+    public static final DeferredHolder<MobEffect, MobEffect> ETERNAL_BLEEDING = MOB_EFFECTS.register("bleed",
+            () -> new EternalBleedingEffect(MobEffectCategory.HARMFUL, 0x8B0000));
+
     private ModEffects() {}
 }

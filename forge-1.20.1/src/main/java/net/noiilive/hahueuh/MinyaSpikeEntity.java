@@ -132,7 +132,8 @@ public final class MinyaSpikeEntity extends ThrowableProjectile {
                 && entity instanceof LivingEntity
                 && entity.isAlive()
                 && !entity.isSpectator()
-                && entity != this.getOwner();
+                && entity != this.getOwner()
+                && !MobMagic.isFriendlyTo(this.getOwner(), entity);
     }
 
     @Override
@@ -233,7 +234,7 @@ public final class MinyaSpikeEntity extends ThrowableProjectile {
         double bestSqr = range * range;
         for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != this.getOwner() && e.isAlive() && !e.isSpectator()
-                        && !MobMagic.isContractorOrAlly(this.getOwner(), e))) {
+                        && !MobMagic.isFriendlyTo(this.getOwner(), e))) {
             double d = candidate.distanceToSqr(this);
             if (d <= bestSqr) {
                 bestSqr = d;

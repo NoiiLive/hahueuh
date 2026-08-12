@@ -23,11 +23,13 @@ public class ConfigSyncPacket {
     public final int gateStrainDamaged;
     public final int gateStrainDestroyed;
     public final int statProgressPerLevel;
+    public final boolean statsEnabled;
 
     public ConfigSyncPacket(double alShamakRange, double ulMinyaRange, double murakFlightImpulse,
                             double murakFlightDrag, double murakGustStrength, double murakFlightMaxSpeed,
                             int murakGustIntervalSeconds, double slothMaxDistance,
-                            int gateStrainDamaged, int gateStrainDestroyed, int statProgressPerLevel) {
+                            int gateStrainDamaged, int gateStrainDestroyed, int statProgressPerLevel,
+                            boolean statsEnabled) {
         this.alShamakRange = alShamakRange;
         this.ulMinyaRange = ulMinyaRange;
         this.murakFlightImpulse = murakFlightImpulse;
@@ -39,6 +41,7 @@ public class ConfigSyncPacket {
         this.gateStrainDamaged = gateStrainDamaged;
         this.gateStrainDestroyed = gateStrainDestroyed;
         this.statProgressPerLevel = statProgressPerLevel;
+        this.statsEnabled = statsEnabled;
     }
 
     public static ConfigSyncPacket current() {
@@ -53,7 +56,8 @@ public class ConfigSyncPacket {
                 ConfigSloth.SLOTH_MAX_DISTANCE.get(),
                 ConfigMagic.GATE_STRAIN_DAMAGED.get(),
                 ConfigMagic.GATE_STRAIN_DESTROYED.get(),
-                ConfigPlayer.STAT_PROGRESS_PER_LEVEL.get());
+                ConfigPlayer.STAT_PROGRESS_PER_LEVEL.get(),
+                ConfigPlayer.STATS_ENABLED.get());
     }
 
     public ConfigSyncPacket(FriendlyByteBuf buf) {
@@ -68,6 +72,7 @@ public class ConfigSyncPacket {
         this.gateStrainDamaged = buf.readVarInt();
         this.gateStrainDestroyed = buf.readVarInt();
         this.statProgressPerLevel = buf.readVarInt();
+        this.statsEnabled = buf.readBoolean();
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -82,6 +87,7 @@ public class ConfigSyncPacket {
         buf.writeVarInt(gateStrainDamaged);
         buf.writeVarInt(gateStrainDestroyed);
         buf.writeVarInt(statProgressPerLevel);
+        buf.writeBoolean(statsEnabled);
     }
 
     public static void handle(ConfigSyncPacket packet, Supplier<NetworkEvent.Context> context) {

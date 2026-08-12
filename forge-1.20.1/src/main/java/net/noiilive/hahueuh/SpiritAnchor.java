@@ -14,12 +14,32 @@ import java.util.List;
 public final class SpiritAnchor {
 
     private static final String TAG = "HahUeuhSpirit";
+    private static final String SIPHON_KEY = "Siphon";
 
     private SpiritAnchor() {
     }
 
     public static boolean isValidAnchorItem(ItemStack stack) {
         return !stack.isEmpty() && stack.is(ModItems.GLINTSTONE.get());
+    }
+
+    private static String existingSiphon(ItemStack stack) {
+        if (stack.isEmpty() || !stack.hasTag()) return null;
+        CompoundTag tag = stack.getTag().getCompound(TAG);
+        return tag.contains(SIPHON_KEY) ? tag.getString(SIPHON_KEY) : null;
+    }
+
+    public static PuckSiphon readSiphon(ItemStack stack) {
+        String stored = existingSiphon(stack);
+        return stored == null ? PuckSiphon.PLAYER : PuckSiphon.byId(stored);
+    }
+
+    public static void writeSiphon(ItemStack stack, PuckSiphon mode) {
+        if (stack.isEmpty()) return;
+        CompoundTag root = stack.getOrCreateTag();
+        CompoundTag tag = root.getCompound(TAG);
+        tag.putString(SIPHON_KEY, mode.id);
+        root.put(TAG, tag);
     }
 
     public static SpiritAnchorData read(ItemStack stack) {
@@ -49,6 +69,8 @@ public final class SpiritAnchor {
     public static void write(ItemStack stack, SpiritAnchorData data) {
         if (stack.isEmpty()) return;
         CompoundTag tag = new CompoundTag();
+        String siphon = existingSiphon(stack);
+        if (siphon != null) tag.putString(SIPHON_KEY, siphon);
         if (data.isNamed()) {
             tag.putString("Named", data.named().id);
         } else {

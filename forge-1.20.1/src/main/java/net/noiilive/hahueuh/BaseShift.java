@@ -76,7 +76,7 @@ public final class BaseShift {
             return;
         }
 
-        int remainingCooldown = king.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(king) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             king.displayClientMessage(Component.translatable("hahueuh.message.base_shift_cooldown", seconds)
@@ -224,7 +224,7 @@ public final class BaseShift {
     }
 
     private void startCooldown(ServerPlayer king) {
-        if (server == null || king.isCreative()) return;
+        if (server == null || PlayerExemptions.skipsCooldowns(king)) return;
         int cooldownSeconds = ConfigGreed.BASE_SHIFT_COOLDOWN_SECONDS.get();
         if (cooldownSeconds <= 0) return;
         cooldownUntilTick.put(king.getUUID(), worldTime() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(king.getUUID(), cooldownSeconds * 20));

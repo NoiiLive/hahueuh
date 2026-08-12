@@ -5,6 +5,15 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "hahueuh.refmap.json",
   "mixins": [
+    "ContainerResultBlessingMixin",
+    "LivingEntityEffectAmplifierMixin",
+    "LivingEntityStandOnFluidMixin",
+    "LivingEntityWallClimbMixin",
+    "LivingEntityClimbAnimationMixin",
+    "PlayerRideDismountMixin",
+    "LiquidBlockWalkableMixin",
+    "PlayerLakesBuoyancyMixin",
+    "ProjectileMixin",
     "WalkAnimationStateAccessor",
     "CookingRecipeContaminationMixin",
     "CraftingRecipeContaminationMixin",
@@ -48,7 +57,9 @@
     "LevelRendererAccessor",
     "LocalPlayerAccessor",
     "EntityCollideMixin",
-    "PlayerAttackDelayMixin"
+    "PlayerAttackDelayMixin",
+    "LocalPlayerSprintClimbMixin",
+    "PlayerRendererClimbTiltMixin"
   ],
   "server": []
 }

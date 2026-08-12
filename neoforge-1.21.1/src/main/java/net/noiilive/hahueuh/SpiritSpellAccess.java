@@ -13,7 +13,7 @@ public final class SpiritSpellAccess {
         int total = SpiritMana.outputOf(player, school);
         net.minecraft.world.entity.Mob bodied = SpiritAssist.findSpirit(player);
         if (bodied != null && MobMagic.hasSchool(bodied, school)) {
-            total = Math.max(total, MobMagic.output(bodied));
+            total = Math.max(total, SpiritAssist.outputFor(bodied, school));
         }
         return Math.max(1, total);
     }
@@ -27,10 +27,11 @@ public final class SpiritSpellAccess {
     public static int ceiling(net.minecraft.world.entity.player.Player player, MagicSchool school) {
         int best = school.acquiredNatively(player) ? NativeSpellAccess.ceiling(player) : 0;
         best = Math.max(best, SpiritRoster.bestSpellCap(SpiritData.roster(player), school));
+        best = Math.max(best, TempSpirits.bestSpellCap(player, school));
         int named = player.getData(ModAttachments.PLAYER_NAMED_SPIRITS.get());
         for (NamedSpirit spirit : NamedSpirit.values()) {
             if (spirit.commands(school) && SpiritContracts.hasNamed(named, spirit)) {
-                best = Math.max(best, SpiritMana.spellCapFor(SpiritRank.GREAT));
+                best = Math.max(best, SpiritMana.spellCapFor(spirit.rankFor(school)));
             }
         }
         return best;

@@ -65,7 +65,10 @@ public final class DragonSwordReidItem extends SwordItem {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide) {
-                if (isSheathed(stack)) {
+                if (!SwordSaint.isSwordSaint(player)) {
+                    player.displayClientMessage(Component.translatable("hahueuh.message.dragon_sword_not_saint")
+                            .withStyle(ChatFormatting.RED), true);
+                } else if (isSheathed(stack)) {
                     if (player.isCreative() || HahUeuh.DRAGON_SWORD_REID.canUnsheath(player)) {
                         setSheathed(stack, false);
                         level.playSound(null, player, SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.PLAYERS, 0.9f, 1.4f);

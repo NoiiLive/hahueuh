@@ -144,6 +144,12 @@ public class HahUeuh {
         MinecraftForge.EVENT_BUS.register(GUILTYWHIP);
         MinecraftForge.EVENT_BUS.register(new MobMagicAI());
         MinecraftForge.EVENT_BUS.register(new SpiritArts());
+        MinecraftForge.EVENT_BUS.register(new AbilityCooldownResync());
+        MinecraftForge.EVENT_BUS.register(new FirstJoinRolls());
+        MinecraftForge.EVENT_BUS.register(new DeathGodEvents());
+        MinecraftForge.EVENT_BUS.register(new SwordSaintEvents());
+        MinecraftForge.EVENT_BUS.register(new DivineProtectionEvents());
+        MinecraftForge.EVENT_BUS.register(new OdLagnaEvents());
         MinecraftForge.EVENT_BUS.register(new SpiritAnchorInteraction());
         MinecraftForge.EVENT_BUS.register(new SpiritAnchorLoss());
         MinecraftForge.EVENT_BUS.addListener(RezeroCommand::register);
@@ -161,6 +167,10 @@ public class HahUeuh {
                 "hahueuh/player_main.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ConfigMagicYin.SPEC,
                 "hahueuh/magic_yin.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ConfigSpirit.SPEC,
+                "hahueuh/spirit_main.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ConfigDivineProtection.SPEC,
+                "hahueuh/divine_protection_main.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ConfigSloth.SPEC,
                 "hahueuh/sloth.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ConfigGreed.SPEC,
@@ -172,6 +182,7 @@ public class HahUeuh {
             ModNetworking.register();
             ModGameRules.register();
 
+            DivineProtections.registerAll();
             net.minecraftforge.fml.ModLoader.get().postEvent(new RegisterAuthoritiesEvent());
             AuthorityRegistry.freeze();
             net.minecraftforge.fml.ModLoader.get().postEvent(new RegisterAbilitiesEvent());

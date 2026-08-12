@@ -47,34 +47,34 @@ public final class StatEffects {
         applyAttributes(player);
     }
 
-    private static void applyAttributes(ServerPlayer player) {
-        setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID,
-                StatBonuses.bonus(player, PlayerStat.TENACITY, ConfigPlayer.TENACITY_MAX_HEALTH_BONUS.get()));
-        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID,
-                StatBonuses.bonus(player, PlayerStat.REFLEXES, ConfigPlayer.REFLEXES_SPEED_BONUS.get()));
-        setModifier(player, Attributes.JUMP_STRENGTH, JUMP_ID,
-                StatBonuses.bonus(player, PlayerStat.STRENGTH, ConfigPlayer.STRENGTH_JUMP_BONUS.get()));
-        setModifier(player, Attributes.FALL_DAMAGE_MULTIPLIER, FALL_ID,
-                -StatBonuses.bonus(player, PlayerStat.STRENGTH, ConfigPlayer.STRENGTH_FALL_REDUCTION.get()));
+    public static void applyAttributes(LivingEntity entity) {
+        setModifier(entity, Attributes.MAX_HEALTH, HEALTH_ID,
+                StatBonuses.bonusOf(entity, PlayerStat.TENACITY, ConfigPlayer.TENACITY_MAX_HEALTH_BONUS.get()), true);
+        setModifier(entity, Attributes.MOVEMENT_SPEED, SPEED_ID,
+                StatBonuses.bonusOf(entity, PlayerStat.REFLEXES, ConfigPlayer.REFLEXES_SPEED_BONUS.get()));
+        setModifier(entity, Attributes.JUMP_STRENGTH, JUMP_ID,
+                StatBonuses.bonusOf(entity, PlayerStat.STRENGTH, ConfigPlayer.STRENGTH_JUMP_BONUS.get()));
+        setModifier(entity, Attributes.FALL_DAMAGE_MULTIPLIER, FALL_ID,
+                -StatBonuses.reductionOf(entity, PlayerStat.STRENGTH, ConfigPlayer.STRENGTH_FALL_REDUCTION.get()));
 
-        double attackSpeed = isWeapon(player.getMainHandItem())
-                ? StatBonuses.bonus(player, PlayerStat.COMBAT, ConfigPlayer.COMBAT_ATTACK_SPEED_BONUS.get())
-                : StatBonuses.bonus(player, PlayerStat.REFLEXES, ConfigPlayer.REFLEXES_ATTACK_SPEED_BONUS.get());
-        setModifier(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, attackSpeed);
+        double attackSpeed = isWeapon(entity.getMainHandItem())
+                ? StatBonuses.bonusOf(entity, PlayerStat.COMBAT, ConfigPlayer.COMBAT_ATTACK_SPEED_BONUS.get())
+                : StatBonuses.bonusOf(entity, PlayerStat.REFLEXES, ConfigPlayer.REFLEXES_ATTACK_SPEED_BONUS.get());
+        setModifier(entity, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, attackSpeed);
 
-        roundMaxHealth(player);
+        roundMaxHealth(entity);
 
-        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+        if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
     }
 
-    private static void roundMaxHealth(ServerPlayer player) {
+    private static void roundMaxHealth(LivingEntity player) {
         AttributeInstance instance = player.getAttribute(Attributes.MAX_HEALTH);
         if (instance == null) return;
         instance.removeModifier(HEALTH_ROUND_ID);
         double raw = instance.getValue();
         double delta = Math.ceil(raw - 1.0E-4) - raw;
         if (Math.abs(delta) < 1.0E-4) return;
-        instance.addOrUpdateTransientModifier(new AttributeModifier(
+        instance.addOrReplacePermanentModifier(new AttributeModifier(
                 HEALTH_ROUND_ID, delta / additionScale(instance),
                 AttributeModifier.Operation.ADD_VALUE));
     }
@@ -89,17 +89,25 @@ public final class StatEffects {
         return scale <= 1.0E-6 ? 1.0 : scale;
     }
 
-    private static void setModifier(ServerPlayer player,
+    private static void setModifier(LivingEntity player,
                                     net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
                                     ResourceLocation modifierId, double amount) {
+        setModifier(player, attribute, modifierId, amount, false);
+    }
+
+    private static void setModifier(LivingEntity player,
+                                    net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+                                    ResourceLocation modifierId, double amount, boolean persistent) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) return;
         if (Math.abs(amount) < 1.0E-6) {
             instance.removeModifier(modifierId);
             return;
         }
-        instance.addOrUpdateTransientModifier(new AttributeModifier(
-                modifierId, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        AttributeModifier modifier = new AttributeModifier(
+                modifierId, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        if (persistent) instance.addOrReplacePermanentModifier(modifier);
+        else instance.addOrUpdateTransientModifier(modifier);
     }
 
     public static boolean isWeapon(ItemStack stack) {
@@ -142,22 +150,22 @@ public final class StatEffects {
     public void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
 
-        if (victim instanceof ServerPlayer defender) {
-            double reduction = StatBonuses.bonus(defender, PlayerStat.FORTITUDE,
-                    ConfigPlayer.FORTITUDE_DAMAGE_REDUCTION.get());
-            if (reduction > 0.0) event.setAmount((float) (event.getAmount() * (1.0 - reduction)));
-        }
+        double reduction = StatBonuses.reductionOf(victim, PlayerStat.FORTITUDE,
+                ConfigPlayer.FORTITUDE_DAMAGE_REDUCTION.get());
+        if (reduction > 0.0) event.setAmount((float) (event.getAmount() * (1.0 - reduction)));
 
         Entity attacker = event.getSource().getEntity();
-        if (attacker instanceof ServerPlayer striker && isDirectAttack(event.getSource())) {
+        if (attacker instanceof LivingEntity striker && isDirectAttack(event.getSource())) {
             boolean weapon = isWeapon(striker.getMainHandItem());
             double bonus = weapon
-                    ? StatBonuses.bonus(striker, PlayerStat.COMBAT, ConfigPlayer.COMBAT_DAMAGE_BONUS.get())
-                    : StatBonuses.bonus(striker, PlayerStat.STRENGTH, ConfigPlayer.STRENGTH_FIST_DAMAGE_BONUS.get());
+                    ? StatBonuses.bonusOf(striker, PlayerStat.COMBAT, ConfigPlayer.COMBAT_DAMAGE_BONUS.get())
+                    : StatBonuses.bonusOf(striker, PlayerStat.STRENGTH, ConfigPlayer.STRENGTH_FIST_DAMAGE_BONUS.get());
             if (bonus > 0.0) event.setAmount((float) (event.getAmount() * (1.0 + bonus)));
 
-            double xp = event.getAmount() * ConfigPlayer.STAT_XP_PER_DAMAGE.get();
-            award(striker, weapon ? PlayerStat.COMBAT : PlayerStat.STRENGTH, xp);
+            if (striker instanceof ServerPlayer trainee) {
+                double xp = event.getAmount() * ConfigPlayer.STAT_XP_PER_DAMAGE.get();
+                award(trainee, weapon ? PlayerStat.COMBAT : PlayerStat.STRENGTH, xp);
+            }
         }
 
         if (victim instanceof ServerPlayer defender && event.getAmount() > 0.0f) {
@@ -180,10 +188,12 @@ public final class StatEffects {
 
     @SubscribeEvent
     public void onHeal(LivingHealEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        double bonus = StatBonuses.bonus(player, PlayerStat.TENACITY, ConfigPlayer.TENACITY_REGEN_BONUS.get());
+        double bonus = StatBonuses.bonusOf(event.getEntity(), PlayerStat.TENACITY,
+                ConfigPlayer.TENACITY_REGEN_BONUS.get());
         if (bonus > 0.0) event.setAmount((float) (event.getAmount() * (1.0 + bonus)));
-        award(player, PlayerStat.TENACITY, event.getAmount() * ConfigPlayer.STAT_XP_PER_HEAL.get());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            award(player, PlayerStat.TENACITY, event.getAmount() * ConfigPlayer.STAT_XP_PER_HEAL.get());
+        }
     }
 
     @SubscribeEvent
@@ -208,6 +218,8 @@ public final class StatEffects {
         if (HahUeuh.LIONS_HEART.isActive(player.getUUID())) return;
         StatEntry entry = StatBonuses.entry(player, stat);
         if (entry.rolled() && StatBonuses.atCap(entry)) return;
+        amount *= Training.multiplier(player, stat);
+        OdLagnaEvents.onStatExperience(player);
 
         String key = player.getUUID() + "|" + stat.id;
         double carried = progressRemainder.merge(key, amount, Double::sum);

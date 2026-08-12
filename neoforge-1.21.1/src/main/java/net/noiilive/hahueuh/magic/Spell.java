@@ -36,6 +36,15 @@ public final class Spell {
         return this;
     }
 
+    private boolean ignoresGateOutput = false;
+
+    public boolean ignoresGateOutput() { return ignoresGateOutput; }
+
+    public Spell ignoreGateOutput() {
+        this.ignoresGateOutput = true;
+        return this;
+    }
+
     public ResourceLocation id() { return id; }
     public ResourceLocation cooldownId() { return cooldownId; }
     public int totalMana() { return Math.max(1, totalMana.getAsInt()); }

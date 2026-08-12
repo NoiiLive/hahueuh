@@ -204,6 +204,12 @@ public class HahUeuh {
         NeoForge.EVENT_BUS.register(EL_MINYA_CHAIN);
         NeoForge.EVENT_BUS.register(new MobMagicAI());
         NeoForge.EVENT_BUS.register(new SpiritArts());
+        NeoForge.EVENT_BUS.register(new AbilityCooldownResync());
+        NeoForge.EVENT_BUS.register(new FirstJoinRolls());
+        NeoForge.EVENT_BUS.register(new DeathGodEvents());
+        NeoForge.EVENT_BUS.register(new SwordSaintEvents());
+        NeoForge.EVENT_BUS.register(new DivineProtectionEvents());
+        NeoForge.EVENT_BUS.register(new OdLagnaEvents());
         NeoForge.EVENT_BUS.register(new SpiritAnchorInteraction());
         NeoForge.EVENT_BUS.register(new SpiritAnchorLoss());
 
@@ -221,6 +227,7 @@ public class HahUeuh {
         });
 
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> {
+            DivineProtections.registerAll();
             modEventBus.post(new RegisterAuthoritiesEvent());
             AuthorityRegistry.freeze();
             modEventBus.post(new RegisterAbilitiesEvent());
@@ -236,6 +243,8 @@ public class HahUeuh {
         modContainer.registerConfig(ModConfig.Type.SERVER, ConfigPlayer.SPEC, "hahueuh/server/player_main.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, ConfigMagic.SPEC, "hahueuh/server/magic_main.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, ConfigMagicYin.SPEC, "hahueuh/server/magic_yin.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, ConfigSpirit.SPEC, "hahueuh/server/spirit_main.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, ConfigDivineProtection.SPEC, "hahueuh/server/divine_protection_main.toml");
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
@@ -634,6 +643,11 @@ public class HahUeuh {
                 VisionOfDangerHighlightPayload.STREAM_CODEC,
                 (payload, context) -> ClientVisionOfDangerHighlightState.set(payload.entityIds()));
 
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.SwordSaintGlowPayload.TYPE,
+                net.noiilive.hahueuh.network.SwordSaintGlowPayload.STREAM_CODEC,
+                (payload, context) -> net.noiilive.hahueuh.network.ClientSwordSaintGlowState.set(payload.entityIds()));
+
         registrar.playToServer(
                 VisionOfLifeTogglePayload.TYPE,
                 VisionOfLifeTogglePayload.STREAM_CODEC,
@@ -651,7 +665,13 @@ public class HahUeuh {
         registrar.playToClient(
                 VisionOfLifeGlowPayload.TYPE,
                 VisionOfLifeGlowPayload.STREAM_CODEC,
-                (payload, context) -> ClientVisionOfLifeGlowState.set(payload.hostileIds(), payload.passiveIds(), payload.playerIds(), payload.witchFactorIds(), payload.manaIds()));
+                (payload, context) -> ClientVisionOfLifeGlowState.set(payload.hostileIds(), payload.passiveIds(), payload.playerIds(), payload.witchFactorIds(), payload.manaIds(), payload.protectionIds()));
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.VisionOfLifeManaPayload.TYPE,
+                net.noiilive.hahueuh.network.VisionOfLifeManaPayload.STREAM_CODEC,
+                (payload, context) -> net.noiilive.hahueuh.network.ClientVisionOfLifeManaState.set(
+                        payload.ids(), payload.current(), payload.max()));
 
         registrar.playToClient(
                 FootprintSyncPayload.TYPE,
@@ -789,10 +809,10 @@ public class HahUeuh {
                 (payload, context) -> net.noiilive.hahueuh.client.gui.SpiritBindMenuClient.open(payload));
 
         registrar.playToClient(
-                net.noiilive.hahueuh.network.SpiritRenameListPayload.TYPE,
-                net.noiilive.hahueuh.network.SpiritRenameListPayload.STREAM_CODEC,
+                net.noiilive.hahueuh.network.SpiritManageListPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritManageListPayload.STREAM_CODEC,
                 (payload, context) ->
-                        net.noiilive.hahueuh.client.gui.SpiritRenameScreen.open(payload.entries()));
+                        net.noiilive.hahueuh.client.gui.SpiritManageScreen.open(payload));
 
         registrar.playToClient(
                 net.noiilive.hahueuh.network.SpiritOfferPayload.TYPE,
@@ -820,20 +840,169 @@ public class HahUeuh {
                 });
 
         registrar.playToServer(
-                net.noiilive.hahueuh.network.SpiritRenameOpenPayload.TYPE,
-                net.noiilive.hahueuh.network.SpiritRenameOpenPayload.STREAM_CODEC,
+                net.noiilive.hahueuh.network.CloseWoundPayload.TYPE,
+                net.noiilive.hahueuh.network.CloseWoundPayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-                        SpiritRenameFlow.open(sp);
+                        DeathGod.handleCloseWound(sp);
                     }
                 });
 
         registrar.playToServer(
-                net.noiilive.hahueuh.network.SpiritRenameApplyPayload.TYPE,
-                net.noiilive.hahueuh.network.SpiritRenameApplyPayload.STREAM_CODEC,
+                net.noiilive.hahueuh.network.OpenWoundPayload.TYPE,
+                net.noiilive.hahueuh.network.OpenWoundPayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-                        SpiritRenaming.apply(sp, payload.index(), payload.name());
+                        DeathGod.handleOpenWound(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.UsurpPayload.TYPE,
+                net.noiilive.hahueuh.network.UsurpPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        Usurpation.handleUsurp(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.JudgePayload.TYPE,
+                net.noiilive.hahueuh.network.JudgePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        Judgement.handleJudge(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.RevitalizePayload.TYPE,
+                net.noiilive.hahueuh.network.RevitalizePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        Vegetation.handleRevitalize(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.AirDashPayload.TYPE,
+                net.noiilive.hahueuh.network.AirDashPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        AirDashing.handleDash(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.ImpartKnowledgePayload.TYPE,
+                net.noiilive.hahueuh.network.ImpartKnowledgePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        Training.handleImpart(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.TutoringPayload.TYPE,
+                net.noiilive.hahueuh.network.TutoringPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        Instruction.handleTutor(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.PhoenixRevivePayload.TYPE,
+                net.noiilive.hahueuh.network.PhoenixRevivePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        Phoenix.resolveRevive(sp, payload.x(), payload.y(), payload.z());
+                    }
+                });
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.PhoenixReviveOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.PhoenixReviveOpenPayload.STREAM_CODEC,
+                (payload, context) -> net.noiilive.hahueuh.client.gui.PhoenixReviveScreen.open(
+                        payload.spawnX(), payload.spawnY(), payload.spawnZ()));
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.TempStatsPayload.TYPE,
+                net.noiilive.hahueuh.network.TempStatsPayload.STREAM_CODEC,
+                (payload, context) -> net.noiilive.hahueuh.network.ClientTempStats.set(payload.bonuses()));
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.SwiftRunningPeakPayload.TYPE,
+                net.noiilive.hahueuh.network.SwiftRunningPeakPayload.STREAM_CODEC,
+                (payload, context) -> net.noiilive.hahueuh.network.ClientSwiftRunningState.set(payload.atPeak()));
+
+        registrar.playToClient(
+                net.noiilive.hahueuh.network.SwiftRunningClimbPayload.TYPE,
+                net.noiilive.hahueuh.network.SwiftRunningClimbPayload.STREAM_CODEC,
+                (payload, context) -> net.noiilive.hahueuh.network.ClientSwiftRunningState.setClimbing(payload.entityIds()));
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SwiftRunningClimbStatePayload.TYPE,
+                net.noiilive.hahueuh.network.SwiftRunningClimbStatePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SwiftRunning.setClimbing(sp, payload.climbing());
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.TelepathySendPayload.TYPE,
+                net.noiilive.hahueuh.network.TelepathySendPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        Telepathy.send(sp, payload.target(), payload.message());
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.TemporaryContractOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.TemporaryContractOpenPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        net.noiilive.hahueuh.magic.SpellRegistry.get(net.noiilive.hahueuh.magic.Spells.TEMPORARY_CONTRACT)
+                                .ifPresent(spell -> SPELL_CASTING.tryStart(sp, spell));
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritManageOpenPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritManageOpenPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritManagementFlow.open(sp);
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritManageRenamePayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritManageRenamePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritManagement.rename(sp, payload.index(), payload.name());
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritManageSeverPayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritManageSeverPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritManagement.sever(sp, payload.index());
+                    }
+                });
+
+        registrar.playToServer(
+                net.noiilive.hahueuh.network.SpiritManageTogglePayload.TYPE,
+                net.noiilive.hahueuh.network.SpiritManageTogglePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        SpiritManagement.toggleAbility(sp, payload.namedOrdinal(),
+                                payload.abilityIndex(), payload.enabled());
                     }
                 });
 

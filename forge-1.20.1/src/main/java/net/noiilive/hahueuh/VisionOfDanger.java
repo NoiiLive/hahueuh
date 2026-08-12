@@ -80,7 +80,7 @@ public final class VisionOfDanger {
             return;
         }
 
-        int remainingCooldown = player.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(player) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             player.displayClientMessage(Component.translatable("hahueuh.message.vision_of_danger_cooldown", seconds)
@@ -184,8 +184,9 @@ public final class VisionOfDanger {
         if (!(event.getEntity() instanceof ServerPlayer target) || !isActive(target.getUUID())) return;
         if (!HahUeuh.BOOK_OF_WISDOM.isHoldingCredentialFor(target, BoundVisionAbility.VISION_OF_DANGER)) return;
         Entity attacker = event.getSource().getEntity();
-        if (attacker != null && attacker != target) {
+        if (attacker != null && attacker != target && !Initiative.strikeGuaranteed(attacker)) {
             event.setCanceled(true);
+            DodgeEffects.play(target, attacker);
         }
     }
 
@@ -232,7 +233,7 @@ public final class VisionOfDanger {
     }
 
     private void startCooldown(ServerPlayer player) {
-        if (server == null || player.isCreative()) return;
+        if (server == null || PlayerExemptions.skipsCooldowns(player)) return;
         int cooldownSeconds = ConfigGreed.VISION_OF_DANGER_COOLDOWN_SECONDS.get();
         if (cooldownSeconds <= 0) return;
         cooldownUntilTick.put(player.getUUID(), server.getTickCount() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(player.getUUID(), cooldownSeconds * 20));

@@ -71,7 +71,7 @@ public final class Insanity {
     }
 
     public void addDrawExposure(ServerPlayer player, double amount) {
-        if (amount <= 0.0 || isExempt(player)) return;
+        if (amount <= 0.0 || isExempt(player) || miasmaExempt(player)) return;
         double perTier = Math.max(1.0, ConfigPlayer.INSANITY_MIASMA_DRAW_PER_TIER.get());
         double carried = drawProgress.merge(player.getUUID(), amount, Double::sum);
         if (carried < perTier) return;
@@ -80,12 +80,17 @@ public final class Insanity {
     }
 
     public void addContaminatedMeal(LivingEntity entity) {
-        if (isExempt(entity)) return;
+        if (isExempt(entity) || miasmaExempt(entity)) return;
         double perTier = Math.max(1.0, ConfigPlayer.INSANITY_FOOD_MEALS_PER_TIER.get());
         double carried = foodProgress.merge(entity.getUUID(), 1.0, Double::sum);
         if (carried < perTier) return;
         foodProgress.put(entity.getUUID(), carried - perTier);
         raiseBy(entity, 1);
+    }
+
+    private static boolean miasmaExempt(LivingEntity entity) {
+        if (AntiMalignance.heldBy(entity)) return true;
+        return HahUeuh.SNAPSHOT_MANAGER.getAuthorityManager().hasAnyWitchFactor(entity.getUUID());
     }
 
     private static boolean isExempt(LivingEntity entity) {

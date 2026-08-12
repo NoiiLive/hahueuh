@@ -46,7 +46,8 @@ public final class ElMinyaChain {
             double r2 = radius * radius;
             AABB box = center.getBoundingBox().inflate(radius);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
-                    x -> x.isAlive() && !x.isSpectator() && x != caster && x.distanceToSqr(c) <= r2)) {
+                    x -> x.isAlive() && !x.isSpectator() && x != caster && x.distanceToSqr(c) <= r2
+                            && !MobMagic.isFriendlyTo(caster, x))) {
                 e.invulnerableTime = 0;
                 e.hurt(source, damage);
             }

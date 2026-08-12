@@ -37,6 +37,7 @@ public final class FootprintTracker {
     public static final int CATEGORY_PLAYER = 2;
     public static final int CATEGORY_WITCH_FACTOR = 3;
     public static final int CATEGORY_MANA = 4;
+    public static final int CATEGORY_PROTECTION = 5;
 
     public record FootprintEntry(ResourceKey<Level> dimension, UUID owner, double x, double y, double z, float yaw,
                                  String name, int category, long timestamp) {}
@@ -133,6 +134,7 @@ public final class FootprintTracker {
 
     private static int classify(LivingEntity e) {
         if (VisionOfLife.holdsWitchFactor(e)) return CATEGORY_WITCH_FACTOR;
+        if (VisionOfLife.holdsProtection(e)) return CATEGORY_PROTECTION;
         if (VisionOfLife.isManaBearer(e)) return CATEGORY_MANA;
         if (e instanceof Player) return CATEGORY_PLAYER;
         if (e instanceof Enemy) return CATEGORY_HOSTILE;

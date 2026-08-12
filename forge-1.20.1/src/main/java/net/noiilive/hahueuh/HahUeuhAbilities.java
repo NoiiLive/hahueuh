@@ -14,7 +14,9 @@ public final class HahUeuhAbilities {
             new ResourceLocation(HahUeuh.MODID, "return_by_death");
     public static final ResourceLocation SPIRITUAL_GENERAL = new ResourceLocation(HahUeuh.MODID, "spiritual_general");
     public static final ResourceLocation SPIRIT_COMMUNE = new ResourceLocation(HahUeuh.MODID, "spirit_commune");
-    public static final ResourceLocation SPIRIT_RENAME = new ResourceLocation(HahUeuh.MODID, "spirit_rename");
+    public static final ResourceLocation SPIRIT_MANAGE = new ResourceLocation(HahUeuh.MODID, "spirit_manage");
+    public static final ResourceLocation LEGACY_SPIRIT_RENAME = new ResourceLocation(HahUeuh.MODID, "spirit_rename");
+    public static final ResourceLocation TEMPORARY_CONTRACT = new ResourceLocation(HahUeuh.MODID, "temporary_contract");
     public static final ResourceLocation ANCHOR_SPIRIT = new ResourceLocation(HahUeuh.MODID, "anchor_spirit");
 
     public static final ResourceLocation DOMAIN_AUTHORITY =
@@ -100,6 +102,15 @@ public final class HahUeuhAbilities {
             new ResourceLocation(HahUeuh.MODID, "vita");
     public static final ResourceLocation EL_VITA_ABILITY =
             new ResourceLocation(HahUeuh.MODID, "el_vita");
+    public static final ResourceLocation CLOSE_WOUND_ABILITY = new ResourceLocation(HahUeuh.MODID, "close_wound");
+    public static final ResourceLocation OPEN_WOUND_ABILITY = new ResourceLocation(HahUeuh.MODID, "open_wound");
+    public static final ResourceLocation TELEPATHY_ABILITY = new ResourceLocation(HahUeuh.MODID, "telepathy");
+    public static final ResourceLocation USURP_ABILITY = new ResourceLocation(HahUeuh.MODID, "usurp");
+    public static final ResourceLocation JUDGE_ABILITY = new ResourceLocation(HahUeuh.MODID, "judge");
+    public static final ResourceLocation AIR_DASH_ABILITY = new ResourceLocation(HahUeuh.MODID, "air_dash");
+    public static final ResourceLocation REVITALIZE_ABILITY = new ResourceLocation(HahUeuh.MODID, "revitalize");
+    public static final ResourceLocation IMPART_KNOWLEDGE_ABILITY = new ResourceLocation(HahUeuh.MODID, "impart_knowledge");
+    public static final ResourceLocation TUTORING_ABILITY = ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "tutoring");
     public static final ResourceLocation TELEPORTATION_ABILITY =
             new ResourceLocation(HahUeuh.MODID, "teleportation");
     public static final ResourceLocation OL_SHAMAK_ABILITY =
@@ -130,6 +141,13 @@ public final class HahUeuhAbilities {
                 .translationKey("hahueuh.authority.finger")
                 .sortPriority(10)
                 .build());
+        for (net.noiilive.hahueuh.DivineProtections.DivineProtection protection : net.noiilive.hahueuh.DivineProtections.all()) {
+            if (!protection.hasActiveSkills()) continue;
+            event.register(Authority.builder(protection.authorityId())
+                    .translationKey(protection.shortTranslationKey())
+                    .sortPriority(5)
+                    .build());
+        }
         event.register(Authority.builder(SPIRITUAL_GENERAL)
                 .translationKey("hahueuh.authority.spiritual_general")
                 .build());

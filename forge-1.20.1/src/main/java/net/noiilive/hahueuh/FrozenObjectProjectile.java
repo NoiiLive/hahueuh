@@ -74,6 +74,7 @@ public final class FrozenObjectProjectile extends ThrowableProjectile implements
                 && !entity.isSpectator()
                 && entity != this.getOwner()
                 && damageRoot(entity) != this.getOwner()
+                && !MobMagic.isFriendlyTo(this.getOwner(), entity)
                 && !hitEntities.contains(damageRoot(entity).getUUID());
     }
 

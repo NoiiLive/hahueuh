@@ -28,7 +28,12 @@ public class PlayerData {
     private int magicSchools;
     private int[] spiritContracts = net.noiilive.hahueuh.SpiritContracts.empty();
     private net.minecraft.nbt.CompoundTag spiritRoster = new net.minecraft.nbt.CompoundTag();
+    private net.minecraft.nbt.CompoundTag tempSpirits = new net.minecraft.nbt.CompoundTag();
+    private net.minecraft.nbt.CompoundTag divineProtections = new net.minecraft.nbt.CompoundTag();
+    private net.minecraft.nbt.CompoundTag wounds = new net.minecraft.nbt.CompoundTag();
+    private boolean magicRolled;
     private int namedSpirits;
+    private long spiritAbilityLocks;
     private int spiritAffinity;
     private boolean cooldownsEnabled = true;
     private boolean manaCostEnabled = true;
@@ -43,6 +48,11 @@ public class PlayerData {
     private PlayerStatBlock stats = PlayerStatBlock.UNROLLED;
     private boolean sealed;
     private boolean emmActive;
+
+    private final int[] tempStats = new int[net.noiilive.hahueuh.network.PlayerStat.ORDERED.length];
+
+    public int getTempStat(int index) { return index >= 0 && index < tempStats.length ? tempStats[index] : 0; }
+    public void setTempStat(int index, int value) { if (index >= 0 && index < tempStats.length) tempStats[index] = value; }
 
     public PlayerRace getRace() { return race; }
     public void setRace(PlayerRace race) { this.race = race; }
@@ -84,6 +94,14 @@ public class PlayerData {
     public void setMagicSchools(int schools) { this.magicSchools = schools; }
     public net.minecraft.nbt.CompoundTag getSpiritRoster() { return spiritRoster; }
     public void setSpiritRoster(net.minecraft.nbt.CompoundTag value) { this.spiritRoster = value == null ? new net.minecraft.nbt.CompoundTag() : value; }
+    public net.minecraft.nbt.CompoundTag getTempSpirits() { return tempSpirits; }
+    public void setTempSpirits(net.minecraft.nbt.CompoundTag value) { this.tempSpirits = value == null ? new net.minecraft.nbt.CompoundTag() : value; }
+    public net.minecraft.nbt.CompoundTag getDivineProtections() { return divineProtections; }
+    public void setDivineProtections(net.minecraft.nbt.CompoundTag value) { this.divineProtections = value == null ? new net.minecraft.nbt.CompoundTag() : value; }
+    public net.minecraft.nbt.CompoundTag getWounds() { return wounds; }
+    public void setWounds(net.minecraft.nbt.CompoundTag value) { this.wounds = value == null ? new net.minecraft.nbt.CompoundTag() : value; }
+    public boolean isMagicRolled() { return magicRolled; }
+    public void setMagicRolled(boolean value) { this.magicRolled = value; }
     public int[] getSpiritContracts() { return spiritContracts; }
     public void setSpiritContracts(int[] value) { this.spiritContracts = net.noiilive.hahueuh.SpiritContracts.normalize(value); }
     public boolean isCooldownsEnabled() { return cooldownsEnabled; }
@@ -94,6 +112,8 @@ public class PlayerData {
     public void setSpiritAffinity(int value) { this.spiritAffinity = Math.max(0, value); }
     public int getNamedSpirits() { return namedSpirits; }
     public void setNamedSpirits(int value) { this.namedSpirits = value; }
+    public long getSpiritAbilityLocks() { return spiritAbilityLocks; }
+    public void setSpiritAbilityLocks(long value) { this.spiritAbilityLocks = value; }
 
     public boolean isOdDepleted() { return odDepleted; }
     public void setOdDepleted(boolean depleted) { this.odDepleted = depleted; }
@@ -144,7 +164,12 @@ public class PlayerData {
         this.magicSchools = other.magicSchools;
         this.spiritContracts = other.spiritContracts.clone();
         this.spiritRoster = other.spiritRoster.copy();
+        this.tempSpirits = other.tempSpirits.copy();
+        this.divineProtections = other.divineProtections.copy();
+        this.wounds = other.wounds.copy();
+        this.magicRolled = other.magicRolled;
         this.namedSpirits = other.namedSpirits;
+        this.spiritAbilityLocks = other.spiritAbilityLocks;
         this.spiritAffinity = other.spiritAffinity;
         this.cooldownsEnabled = other.cooldownsEnabled;
         this.manaCostEnabled = other.manaCostEnabled;
@@ -181,7 +206,12 @@ public class PlayerData {
         tag.putBoolean("CooldownsEnabled", cooldownsEnabled);
         tag.putBoolean("ManaCostEnabled", manaCostEnabled);
         tag.put("SpiritRoster", spiritRoster);
+        tag.put("TempSpirits", tempSpirits);
+        tag.put("DivineProtections", divineProtections);
+        tag.put("Wounds", wounds);
+        tag.putBoolean("MagicRolled", magicRolled);
         tag.putInt("NamedSpirits", namedSpirits);
+        tag.putLong("SpiritAbilityLocks", spiritAbilityLocks);
         tag.putBoolean("OdDepleted", odDepleted);
         tag.putBoolean("HasTrappedEntities", hasTrappedEntities);
         tag.putString("StoredSpell", storedSpell);
@@ -215,7 +245,12 @@ public class PlayerData {
         cooldownsEnabled = !tag.contains("CooldownsEnabled") || tag.getBoolean("CooldownsEnabled");
         manaCostEnabled = !tag.contains("ManaCostEnabled") || tag.getBoolean("ManaCostEnabled");
         spiritRoster = tag.getCompound("SpiritRoster");
+        tempSpirits = tag.getCompound("TempSpirits");
+        divineProtections = tag.getCompound("DivineProtections");
+        wounds = tag.getCompound("Wounds");
+        magicRolled = tag.getBoolean("MagicRolled");
         namedSpirits = tag.getInt("NamedSpirits");
+        spiritAbilityLocks = tag.getLong("SpiritAbilityLocks");
         odDepleted = tag.getBoolean("OdDepleted");
         hasTrappedEntities = tag.getBoolean("HasTrappedEntities");
         storedSpell = tag.getString("StoredSpell");

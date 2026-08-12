@@ -237,6 +237,12 @@ public final class PlayerAllies {
         if (name != null && !name.isEmpty()) nameCache.put(uuid, name);
     }
 
+    public boolean allyAttacksBlocked(java.util.UUID a, java.util.UUID b) {
+        if (a == null || b == null || a.equals(b)) return false;
+        if (!alliedEitherWay(a, b)) return false;
+        return !allyAttacksEnabled(a) || !allyAttacksEnabled(b);
+    }
+
     private boolean alliedEitherWay(java.util.UUID a, java.util.UUID b) {
         return areAllies(a, b) || areAllies(b, a)
                 || HahUeuh.ALLY_TRACKER.isAlly(a, b) || HahUeuh.ALLY_TRACKER.isAlly(b, a);

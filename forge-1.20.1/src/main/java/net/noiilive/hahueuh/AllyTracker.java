@@ -144,7 +144,7 @@ public final class AllyTracker {
 
         LivingEntity target = raycastTarget(king);
         if (target == null) {
-            int remainingCooldown = king.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+            int remainingCooldown = PlayerExemptions.skipsCooldowns(king) ? 0 : cooldownRemainingTicks(uuid);
             if (remainingCooldown > 0) {
                 int seconds = (int) Math.ceil(remainingCooldown / 20.0);
                 king.displayClientMessage(Component.translatable("hahueuh.message.ally_tracker_cooldown", seconds)
@@ -513,6 +513,7 @@ public final class AllyTracker {
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         save();
+        net.noiilive.hahueuh.SpiritRecall.onServerStopping();
         for (PendingBurden pb : pendingBurdens) releaseBurdenTicket(pb);
         pendingBurdens.clear();
         kings.clear();
@@ -531,7 +532,7 @@ public final class AllyTracker {
     }
 
     private void startCooldown(ServerPlayer king) {
-        if (king.isCreative()) return;
+        if (PlayerExemptions.skipsCooldowns(king)) return;
         int cooldownSeconds = ConfigGreed.ALLY_TRACKER_COOLDOWN_SECONDS.get();
         if (cooldownSeconds <= 0) return;
         cooldownUntilTick.put(king.getUUID(), worldTime() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(king.getUUID(), cooldownSeconds * 20));

@@ -30,8 +30,13 @@ public class SpiritBindContainerScreen extends AbstractContainerScreen<SpiritBin
     private static final int SCROLL_W = 3;
 
     private static List<Component> entries = new ArrayList<>();
+    private static List<Integer> stats = new ArrayList<>();
     private int scroll;
     private int hovered = -1;
+
+    public static void setStats(List<Integer> list) {
+        stats = new ArrayList<>(list);
+    }
 
     public static void setEntries(List<Component> list) {
         entries = new ArrayList<>(list);
@@ -91,6 +96,10 @@ public class SpiritBindContainerScreen extends AbstractContainerScreen<SpiritBin
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderTooltip(graphics, mouseX, mouseY);
+        if (hovered >= 0) {
+            java.util.List<Component> info = SpiritTooltip.lines(stats, hovered);
+            if (!info.isEmpty()) graphics.renderComponentTooltip(this.font, info, mouseX, mouseY);
+        }
     }
 
     @Override

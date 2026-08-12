@@ -25,6 +25,9 @@ public final class FootprintModel {
     public static final ResourceLocation TEXTURE_LIGHT_BLUE =
             new ResourceLocation(HahUeuh.MODID, "textures/entity/footprint_lightblue.png");
 
+    public static final ResourceLocation TEXTURE_YELLOW =
+            new ResourceLocation(HahUeuh.MODID, "textures/entity/footprint_yellow.png");
+
     private FootprintModel() {}
 
     public static LayerDefinition createBodyLayer() {

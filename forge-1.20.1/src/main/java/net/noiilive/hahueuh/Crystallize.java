@@ -32,6 +32,7 @@ public final class Crystallize {
 
     public void crystallize(LivingEntity target, LivingEntity caster, int durationTicks) {
         if (target == null || !target.isAlive() || durationTicks <= 0) return;
+        if (AntiMalignance.blocks(target, ModEffects.CRYSTALLIZED.get())) return;
 
         boolean prevNoGravity = target.isNoGravity();
         target.setNoGravity(false);

@@ -8,7 +8,9 @@ import net.noiilive.hahueuh.network.GreedVariant;
 import net.noiilive.hahueuh.network.LittleKingHighlightPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -21,10 +23,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -60,29 +64,114 @@ public final class LittleKing {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type STORE_TYPE = new TypeToken<Map<String, List<String>>>() {}.getType();
 
-    private final Map<UUID, List<UUID>> implants = new ConcurrentHashMap<>();
+    private static final class Heart {
+        final UUID target;
+        ResourceKey<Level> dimension;
+        double x;
+        double y;
+        double z;
+        boolean located;
+
+        Heart(UUID target) {
+            this.target = target;
+        }
+
+        void remember(Entity entity) {
+            this.dimension = entity.level().dimension();
+            this.x = entity.getX();
+            this.y = entity.getY();
+            this.z = entity.getZ();
+            this.located = true;
+        }
+
+        double distanceSqTo(ServerPlayer king) {
+            double dx = x - king.getX();
+            double dy = y - king.getY();
+            double dz = z - king.getZ();
+            return dx * dx + dy * dy + dz * dz;
+        }
+
+        String serialize() {
+            if (!located) return target.toString();
+            return target + "|" + dimension.location() + "|" + x + "|" + y + "|" + z;
+        }
+
+        static Heart deserialize(String raw) {
+            String[] parts = raw.split("\\|");
+            Heart heart = new Heart(UUID.fromString(parts[0]));
+            if (parts.length < 5) return heart;
+            ResourceLocation dimensionId = ResourceLocation.tryParse(parts[1]);
+            if (dimensionId == null) return heart;
+            try {
+                heart.dimension = ResourceKey.create(Registries.DIMENSION, dimensionId);
+                heart.x = Double.parseDouble(parts[2]);
+                heart.y = Double.parseDouble(parts[3]);
+                heart.z = Double.parseDouble(parts[4]);
+                heart.located = true;
+            } catch (NumberFormatException ignored) {
+            }
+            return heart;
+        }
+    }
+
+    private final Map<UUID, List<Heart>> implants = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> cooldownUntilTick = new ConcurrentHashMap<>();
     private final Map<UUID, List<Integer>> lastSentHighlight = new ConcurrentHashMap<>();
     private MinecraftServer server;
     private Path filePath;
 
     public int totalImplanted(UUID king) {
-        List<UUID> list = implants.get(king);
+        List<Heart> list = implants.get(king);
         return list == null ? 0 : list.size();
     }
 
     public int activeHeartCount(ServerPlayer king) {
-        List<UUID> list = implants.get(king.getUUID());
+        List<Heart> list = implants.get(king.getUUID());
         if (list == null || list.isEmpty() || server == null) return 0;
         double range = ConfigGreed.LITTLE_KING_RANGE_BLOCKS.getAsInt();
         double rangeSq = range * range;
+        ResourceKey<Level> kingDimension = king.level().dimension();
         int count = 0;
-        for (UUID target : list) {
-            Entity e = findEntity(target);
-            if (e == null || !e.isAlive() || e.level() != king.level()) continue;
-            if (e.distanceToSqr(king) <= rangeSq) count++;
+        for (Heart heart : list) {
+            refreshPosition(heart);
+            if (!heart.located || !kingDimension.equals(heart.dimension)) continue;
+            if (heart.distanceSqTo(king) <= rangeSq) count++;
         }
         return count;
+    }
+
+    private void refreshPosition(Heart heart) {
+        Entity entity = findEntity(heart.target);
+        if (entity != null && entity.isAlive()) heart.remember(entity);
+    }
+
+    private void refreshAllPositions() {
+        for (List<Heart> list : implants.values()) {
+            for (Heart heart : list) refreshPosition(heart);
+        }
+    }
+
+    private static boolean holds(List<Heart> list, UUID target) {
+        for (Heart heart : list) {
+            if (heart.target.equals(target)) return true;
+        }
+        return false;
+    }
+
+    private static boolean removeOne(List<Heart> list, UUID target) {
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).target.equals(target)) {
+                list.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int removeAll(List<Heart> list, UUID target) {
+        int before = list.size();
+        list.removeIf(heart -> heart.target.equals(target));
+        return before - list.size();
     }
 
     public boolean isIndefinite(ServerPlayer king) {
@@ -109,7 +198,7 @@ public final class LittleKing {
             return;
         }
 
-        int remainingCooldown = king.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(king) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             king.displayClientMessage(Component.translatable("hahueuh.message.little_king_cooldown", seconds)
@@ -131,20 +220,22 @@ public final class LittleKing {
         }
 
         if (ConfigGreed.LITTLE_KING_ONE_PIECE_PER_ENTITY.get()) {
-            List<UUID> existing = implants.get(uuid);
-            if (existing != null && existing.contains(target.getUUID())) {
+            List<Heart> existing = implants.get(uuid);
+            if (existing != null && holds(existing, target.getUUID())) {
                 king.displayClientMessage(Component.translatable("hahueuh.message.little_king_already_holds")
                         .withStyle(ChatFormatting.RED), true);
                 return;
             }
         }
 
-        List<UUID> list = implants.computeIfAbsent(uuid, k -> new ArrayList<>());
-        list.add(target.getUUID());
+        List<Heart> list = implants.computeIfAbsent(uuid, k -> new ArrayList<>());
+        Heart heart = new Heart(target.getUUID());
+        heart.remember(target);
+        list.add(heart);
         reapplyHeartDebt(king);
         save();
 
-        if (!king.isCreative()) {
+        if (!PlayerExemptions.skipsCooldowns(king)) {
             int cooldownSeconds = ConfigGreed.LITTLE_KING_COOLDOWN_SECONDS.getAsInt();
             if (cooldownSeconds > 0) {
                 cooldownUntilTick.put(uuid, server.getTickCount() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(uuid, cooldownSeconds * 20));
@@ -161,10 +252,10 @@ public final class LittleKing {
 
     private void releaseImplant(ServerPlayer king) {
         UUID uuid = king.getUUID();
-        List<UUID> list = implants.get(uuid);
+        List<Heart> list = implants.get(uuid);
         LivingEntity target = raycastLiving(king, e -> true);
 
-        if (list == null || list.isEmpty() || target == null || !list.remove(target.getUUID())) {
+        if (list == null || list.isEmpty() || target == null || !removeOne(list, target.getUUID())) {
             king.displayClientMessage(Component.translatable("hahueuh.message.little_king_no_heart_here")
                     .withStyle(ChatFormatting.RED), true);
             return;
@@ -182,11 +273,9 @@ public final class LittleKing {
         if (server == null || implants.isEmpty()) return false;
         UUID targetUuid = target.getUUID();
         boolean any = false;
-        for (Map.Entry<UUID, List<UUID>> entry : implants.entrySet()) {
-            List<UUID> list = entry.getValue();
-            int before = list.size();
-            list.removeIf(targetUuid::equals);
-            if (list.size() == before) continue;
+        for (Map.Entry<UUID, List<Heart>> entry : implants.entrySet()) {
+            List<Heart> list = entry.getValue();
+            if (removeAll(list, targetUuid) == 0) continue;
             any = true;
             ServerPlayer king = server.getPlayerList().getPlayer(entry.getKey());
             if (king != null) {
@@ -226,12 +315,9 @@ public final class LittleKing {
     public void onDeath(LivingDeathEvent event) {
         if (server == null || implants.isEmpty()) return;
         UUID dead = event.getEntity().getUUID();
-        for (Map.Entry<UUID, List<UUID>> entry : implants.entrySet()) {
-            List<UUID> list = entry.getValue();
-            int before = list.size();
-            list.removeIf(dead::equals);
-            int returned = before - list.size();
-            if (returned <= 0) continue;
+        for (Map.Entry<UUID, List<Heart>> entry : implants.entrySet()) {
+            List<Heart> list = entry.getValue();
+            if (removeAll(list, dead) <= 0) continue;
             ServerPlayer king = server.getPlayerList().getPlayer(entry.getKey());
             if (king != null) {
                 reapplyHeartDebt(king);
@@ -244,6 +330,45 @@ public final class LittleKing {
     }
 
     @SubscribeEvent
+    public void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (server == null || implants.isEmpty() || event.getLevel().isClientSide()) return;
+        Entity entity = event.getEntity();
+        Entity.RemovalReason reason = entity.getRemovalReason();
+        if (reason == null) return;
+        UUID target = entity.getUUID();
+
+        if (reason == Entity.RemovalReason.UNLOADED_TO_CHUNK || reason == Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
+            boolean remembered = false;
+            for (List<Heart> list : implants.values()) {
+                for (Heart heart : list) {
+                    if (!heart.target.equals(target)) continue;
+                    heart.remember(entity);
+                    remembered = true;
+                }
+            }
+            if (remembered) save();
+            return;
+        }
+
+        if (reason != Entity.RemovalReason.DISCARDED) return;
+
+        boolean any = false;
+        for (Map.Entry<UUID, List<Heart>> entry : implants.entrySet()) {
+            List<Heart> list = entry.getValue();
+            if (removeAll(list, target) == 0) continue;
+            any = true;
+            ServerPlayer king = server.getPlayerList().getPlayer(entry.getKey());
+            if (king != null) {
+                reapplyHeartDebt(king);
+                king.displayClientMessage(Component.translatable("hahueuh.message.little_king_heart_returned", list.size())
+                        .withStyle(ChatFormatting.GOLD), true);
+                sendHighlight(king);
+            }
+        }
+        if (any) save();
+    }
+
+    @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         this.server = event.getServer();
         this.filePath = server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
@@ -252,6 +377,7 @@ public final class LittleKing {
 
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
+        refreshAllPositions();
         save();
         implants.clear();
         cooldownUntilTick.clear();
@@ -294,14 +420,15 @@ public final class LittleKing {
         boolean refreshHighlight = tick % HIGHLIGHT_REFRESH_INTERVAL_TICKS == 0;
         Set<UUID> beatenThisPulse = heartbeatPulse ? new HashSet<>() : null;
 
-        for (Map.Entry<UUID, List<UUID>> entry : new ArrayList<>(implants.entrySet())) {
-            List<UUID> list = entry.getValue();
+        for (Map.Entry<UUID, List<Heart>> entry : new ArrayList<>(implants.entrySet())) {
+            List<Heart> list = entry.getValue();
             if (list.isEmpty()) continue;
             if (heartbeatPulse) {
-                for (UUID target : list) {
-                    if (!beatenThisPulse.add(target)) continue;
-                    Entity e = findEntity(target);
+                for (Heart heart : list) {
+                    if (!beatenThisPulse.add(heart.target)) continue;
+                    Entity e = findEntity(heart.target);
                     if (e != null && e.isAlive()) {
+                        heart.remember(e);
                         e.level().playSound(null, e.blockPosition(), SoundEvents.WARDEN_HEARTBEAT,
                                 SoundSource.HOSTILE, 0.18f, 1.0f);
                     }
@@ -362,16 +489,16 @@ public final class LittleKing {
     }
 
     private void sendHighlight(ServerPlayer king) {
-        List<UUID> list = implants.get(king.getUUID());
+        List<Heart> list = implants.get(king.getUUID());
         List<Integer> ids = new ArrayList<>();
         if (list != null && !list.isEmpty()) {
             Set<UUID> seen = new HashSet<>();
-            for (UUID target : list) {
-                if (!seen.add(target)) continue;
-                Entity e = findEntity(target);
-                if (e != null && e.isAlive() && e.level() == king.level()) {
-                    ids.add(e.getId());
-                }
+            for (Heart heart : list) {
+                if (!seen.add(heart.target)) continue;
+                Entity e = findEntity(heart.target);
+                if (e == null || !e.isAlive()) continue;
+                heart.remember(e);
+                if (e.level() == king.level()) ids.add(e.getId());
             }
         }
         List<Integer> previous = lastSentHighlight.get(king.getUUID());
@@ -426,11 +553,11 @@ public final class LittleKing {
             raw.forEach((kingStr, targets) -> {
                 try {
                     UUID king = UUID.fromString(kingStr);
-                    List<UUID> parsed = new ArrayList<>();
+                    List<Heart> parsed = new ArrayList<>();
                     if (targets != null) {
                         for (String t : targets) {
                             try {
-                                parsed.add(UUID.fromString(t));
+                                parsed.add(Heart.deserialize(t));
                             } catch (IllegalArgumentException ignored) {
                             }
                         }
@@ -452,7 +579,7 @@ public final class LittleKing {
             implants.forEach((king, targets) -> {
                 if (targets.isEmpty()) return;
                 List<String> strs = new ArrayList<>(targets.size());
-                for (UUID t : targets) strs.add(t.toString());
+                for (Heart heart : targets) strs.add(heart.serialize());
                 raw.put(king.toString(), strs);
             });
             Files.writeString(filePath, GSON.toJson(raw, STORE_TYPE), StandardCharsets.UTF_8);

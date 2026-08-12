@@ -83,6 +83,8 @@ public final class AbilitySlotsManager {
             }
             if (raw.equals(HahUeuhAbilities.SLOTH_HAND_ABILITY.toString())) {
                 stored.slots[i] = HahUeuhAbilities.SUMMON_HAND_ABILITY.toString();
+            } else if (raw.equals(HahUeuhAbilities.LEGACY_SPIRIT_RENAME.toString())) {
+                stored.slots[i] = HahUeuhAbilities.SPIRIT_MANAGE.toString();
             }
         }
         return stored;

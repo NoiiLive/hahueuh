@@ -39,10 +39,79 @@ public final class HahUeuhClientAbilities {
                 .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.SpiritCommuneOpenPayload()))
                 .build());
 
-        event.register(Ability.builder(HahUeuhAbilities.SPIRIT_RENAME, HahUeuhAbilities.SPIRITUAL_GENERAL)
-                .translationKey("hahueuh.ability.spirit_rename")
-                .shortLabel(() -> "REN")
-                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.SpiritRenameOpenPayload()))
+        event.register(Ability.builder(HahUeuhAbilities.SPIRIT_MANAGE, HahUeuhAbilities.SPIRITUAL_GENERAL)
+                .translationKey("hahueuh.ability.spirit_manage")
+                .shortLabel(() -> "MNG")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.SpiritManageOpenPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.CLOSE_WOUND_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_death_god"))
+                .translationKey("hahueuh.ability.close_wound")
+                .shortLabel(() -> "CLS")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.CloseWoundPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.OPEN_WOUND_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_death_god"))
+                .translationKey("hahueuh.ability.open_wound")
+                .shortLabel(() -> "OPN")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.OpenWoundPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.TELEPATHY_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_telepathy"))
+                .translationKey("hahueuh.ability.telepathy")
+                .shortLabel(() -> "TEL")
+                .onActivate(ctx -> net.noiilive.hahueuh.client.gui.TelepathyScreen.open())
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.IMPART_KNOWLEDGE_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_training"))
+                .translationKey("hahueuh.ability.impart_knowledge")
+                .shortLabel(() -> "IMP")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.ImpartKnowledgePayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.TUTORING_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_instruction"))
+                .translationKey("hahueuh.ability.tutoring")
+                .shortLabel(() -> "TUT")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.TutoringPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.AIR_DASH_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_air_dashing"))
+                .translationKey("hahueuh.ability.air_dash")
+                .shortLabel(() -> "DSH")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.AirDashPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.JUDGE_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_judgement"))
+                .translationKey("hahueuh.ability.judge")
+                .shortLabel(() -> "JDG")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.JudgePayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.REVITALIZE_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_vegetation"))
+                .translationKey("hahueuh.ability.revitalize")
+                .shortLabel(() -> "RVT")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.RevitalizePayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.USURP_ABILITY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(HahUeuh.MODID, "protection_usurpation"))
+                .translationKey("hahueuh.ability.usurp")
+                .shortLabel(() -> "USR")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.UsurpPayload()))
+                .build());
+
+        event.register(Ability.builder(HahUeuhAbilities.TEMPORARY_CONTRACT, HahUeuhAbilities.SPIRITUAL_GENERAL)
+                .translationKey("hahueuh.ability.temporary_contract")
+                .shortLabel(() -> "TMP")
+                .onActivate(ctx -> PacketDistributor.sendToServer(new net.noiilive.hahueuh.network.TemporaryContractOpenPayload()))
                 .build());
 
         event.register(Ability.builder(HahUeuhAbilities.ANCHOR_SPIRIT, HahUeuhAbilities.SPIRITUAL_GENERAL)

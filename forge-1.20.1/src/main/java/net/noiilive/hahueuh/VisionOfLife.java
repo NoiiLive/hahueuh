@@ -82,7 +82,7 @@ public final class VisionOfLife {
             return;
         }
 
-        int remainingCooldown = player.isCreative() ? 0 : cooldownRemainingTicks(uuid);
+        int remainingCooldown = PlayerExemptions.skipsCooldowns(player) ? 0 : cooldownRemainingTicks(uuid);
         if (remainingCooldown > 0) {
             int seconds = (int) Math.ceil(remainingCooldown / 20.0);
             player.displayClientMessage(Component.translatable("hahueuh.message.vision_of_life_cooldown", seconds)
@@ -141,7 +141,7 @@ public final class VisionOfLife {
             }
         }
         lastSentGlow.remove(uuid);
-        ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of(), List.of()));
+        ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of(), List.of(), List.of()));
         HahUeuh.FOOTPRINT_TRACKER.clearFor(player);
         player.level().playSound(null, player.blockPosition(), ModSounds.MEMORIES_TOGGLE_OFF.get(),
                 net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -176,7 +176,7 @@ public final class VisionOfLife {
                 activatedViaBookOfWisdom.remove(uuid);
                 lastSentGlow.remove(uuid);
                 ModNetworking.sendToPlayer(player, new VisionOfLifeStatePacket(false));
-                ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of(), List.of()));
+                ModNetworking.sendToPlayer(player, new VisionOfLifeGlowPacket(List.of(), List.of(), List.of(), List.of(), List.of(), List.of()));
                 HahUeuh.FOOTPRINT_TRACKER.clearFor(player);
             }
         }
@@ -218,9 +218,12 @@ public final class VisionOfLife {
         List<Integer> players = new ArrayList<>();
         List<Integer> witchFactor = new ArrayList<>();
         List<Integer> mana = new ArrayList<>();
+        List<Integer> protection = new ArrayList<>();
         for (LivingEntity e : nearby) {
             if (holdsWitchFactor(e)) {
                 witchFactor.add(e.getId());
+            } else if (holdsProtection(e)) {
+                protection.add(e.getId());
             } else if (isManaBearer(e)) {
                 mana.add(e.getId());
             } else if (e instanceof Player) {
@@ -232,7 +235,7 @@ public final class VisionOfLife {
             }
         }
 
-        VisionOfLifeGlowPacket payload = new VisionOfLifeGlowPacket(hostile, passive, players, witchFactor, mana);
+        VisionOfLifeGlowPacket payload = new VisionOfLifeGlowPacket(hostile, passive, players, witchFactor, mana, protection);
         sendManaReadings(player, nearby);
         if (payload.equals(lastSentGlow.get(player.getUUID()))) return;
         lastSentGlow.put(player.getUUID(), payload);
@@ -258,11 +261,15 @@ public final class VisionOfLife {
                 new net.noiilive.hahueuh.network.VisionOfLifeManaPacket(ids, current, max));
     }
 
+    static boolean holdsProtection(LivingEntity e) {
+        return !DivineProtections.heldBy(e).isEmpty();
+    }
+
     static boolean isManaBearer(LivingEntity e) {
         if (e instanceof net.minecraft.world.entity.Mob mob && MobMagic.isMagicUser(mob)) return true;
         if (!(e instanceof Player p)) return false;
         net.noiilive.hahueuh.network.GateStatus status =
-                net.noiilive.hahueuh.capability.PlayerData.get(p).getGateStatus();
+                net.noiilive.hahueuh.MagicGate.statusOf(net.noiilive.hahueuh.capability.PlayerData.get(p));
         return status == net.noiilive.hahueuh.network.GateStatus.OPEN
                 || status == net.noiilive.hahueuh.network.GateStatus.DAMAGED
                 || status == net.noiilive.hahueuh.network.GateStatus.DEFECTIVE;
@@ -278,7 +285,7 @@ public final class VisionOfLife {
     }
 
     private void startCooldown(ServerPlayer player) {
-        if (server == null || player.isCreative()) return;
+        if (server == null || PlayerExemptions.skipsCooldowns(player)) return;
         int cooldownSeconds = ConfigGreed.VISION_OF_LIFE_COOLDOWN_SECONDS.get();
         if (cooldownSeconds <= 0) return;
         cooldownUntilTick.put(player.getUUID(), server.getTickCount() + HahUeuh.GREED_COMPAT.scaleCooldownTicks(player.getUUID(), cooldownSeconds * 20));

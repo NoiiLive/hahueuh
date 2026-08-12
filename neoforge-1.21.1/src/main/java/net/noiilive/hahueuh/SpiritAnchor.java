@@ -14,12 +14,39 @@ import java.util.List;
 public final class SpiritAnchor {
 
     private static final String TAG = "HahUeuhSpirit";
+    private static final String SIPHON_KEY = "Siphon";
 
     private SpiritAnchor() {
     }
 
     public static boolean isValidAnchorItem(ItemStack stack) {
         return !stack.isEmpty() && stack.is(ModItems.GLINTSTONE.get());
+    }
+
+    private static String existingSiphon(ItemStack stack) {
+        net.minecraft.world.item.component.CustomData custom =
+                stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (custom == null) return null;
+        CompoundTag tag = custom.copyTag().getCompound(TAG);
+        return tag.contains(SIPHON_KEY) ? tag.getString(SIPHON_KEY) : null;
+    }
+
+    public static PuckSiphon readSiphon(ItemStack stack) {
+        String stored = existingSiphon(stack);
+        return stored == null ? PuckSiphon.PLAYER : PuckSiphon.byId(stored);
+    }
+
+    public static void writeSiphon(ItemStack stack, PuckSiphon mode) {
+        if (stack.isEmpty()) return;
+        net.minecraft.world.item.component.CustomData existing =
+                stack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                        net.minecraft.world.item.component.CustomData.EMPTY);
+        CompoundTag root = existing.copyTag();
+        CompoundTag tag = root.getCompound(TAG);
+        tag.putString(SIPHON_KEY, mode.id);
+        root.put(TAG, tag);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                net.minecraft.world.item.component.CustomData.of(root));
     }
 
     public static SpiritAnchorData read(ItemStack stack) {
@@ -52,6 +79,8 @@ public final class SpiritAnchor {
     public static void write(ItemStack stack, SpiritAnchorData data) {
         if (stack.isEmpty()) return;
         CompoundTag tag = new CompoundTag();
+        String siphon = existingSiphon(stack);
+        if (siphon != null) tag.putString(SIPHON_KEY, siphon);
         if (data.isNamed()) {
             tag.putString("Named", data.named().id);
         } else {

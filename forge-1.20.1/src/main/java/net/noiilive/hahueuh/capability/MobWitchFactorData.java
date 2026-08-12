@@ -13,6 +13,16 @@ public class MobWitchFactorData {
     private int gateOutput;
     private int gateEfficiency;
     private int manaCurrent;
+    private CompoundTag divineProtections = new CompoundTag();
+    private net.noiilive.hahueuh.network.PlayerStatBlock stats = net.noiilive.hahueuh.network.PlayerStatBlock.UNROLLED;
+
+    public net.noiilive.hahueuh.network.PlayerStatBlock getStats() { return stats; }
+    public void setStats(net.noiilive.hahueuh.network.PlayerStatBlock value) {
+        this.stats = value == null ? net.noiilive.hahueuh.network.PlayerStatBlock.UNROLLED : value;
+    }
+
+    public CompoundTag getDivineProtections() { return divineProtections; }
+    public void setDivineProtections(CompoundTag tag) { this.divineProtections = tag; }
 
     public WitchFactorAuthority getAuthority() { return authority; }
     public void setAuthority(WitchFactorAuthority authority) { this.authority = authority; }
@@ -44,6 +54,8 @@ public class MobWitchFactorData {
         tag.putInt("GateOutput", gateOutput);
         tag.putInt("GateEfficiency", gateEfficiency);
         tag.putInt("ManaCurrent", manaCurrent);
+        tag.put("DivineProtections", divineProtections);
+        tag.put("Stats", stats.save());
         return tag;
     }
 
@@ -56,6 +68,8 @@ public class MobWitchFactorData {
         gateOutput = tag.getInt("GateOutput");
         gateEfficiency = tag.getInt("GateEfficiency");
         manaCurrent = tag.getInt("ManaCurrent");
+        divineProtections = tag.getCompound("DivineProtections");
+        stats = net.noiilive.hahueuh.network.PlayerStatBlock.load(tag.getList("Stats", net.minecraft.nbt.Tag.TAG_COMPOUND));
     }
 
     public static MobWitchFactorData get(Entity entity) {

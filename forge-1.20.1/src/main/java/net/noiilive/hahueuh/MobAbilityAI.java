@@ -52,6 +52,20 @@ public final class MobAbilityAI {
             super(mob, SIN_PURSUIT_SPEED, false);
         }
 
+        private boolean seated() {
+            return mob instanceof net.minecraft.world.entity.TamableAnimal tamed && tamed.isOrderedToSit();
+        }
+
+        @Override
+        public boolean canUse() {
+            return !seated() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !seated() && super.canContinueToUse();
+        }
+
         @Override
         protected void checkAndPerformAttack(LivingEntity target, double distanceSqr) {
             if (mob.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
@@ -72,7 +86,10 @@ public final class MobAbilityAI {
         WitchFactorAuthority sin = MobWitchFactor.authorityOf(mob);
         boolean fingerMob = sin == WitchFactorAuthority.NONE
                 && MobWitchFactorData.get(mob).getFingerHands() > 0;
-        if (sin == WitchFactorAuthority.NONE && !fingerMob) return;
+        if (sin == WitchFactorAuthority.NONE && !fingerMob) {
+            if (retaliationUntilTick.containsKey(mob.getUUID())) expireRetaliation(level, mob);
+            return;
+        }
 
         if (mob.tickCount % 20 == 0 && Miasma.hasActiveSinToggle(mob)) {
             Miasma.addToggleSecond(mob);
@@ -104,7 +121,7 @@ public final class MobAbilityAI {
     @SubscribeEvent
     public void onSinMobHurt(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-        if (!isSinOrFingerMob(mob)) return;
+        if (!retaliates(mob)) return;
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == mob) return;
         if (hasNativeMeleeGoal(mob)) return;
         if (isProtectedFrom(mob, attacker)) return;
@@ -125,6 +142,10 @@ public final class MobAbilityAI {
         if (until == null || level.getServer().getTickCount() < until) return;
         retaliationUntilTick.remove(mob.getUUID());
         if (mob.getTarget() != null) mob.setTarget(null);
+    }
+
+    private static boolean retaliates(Mob mob) {
+        return isSinOrFingerMob(mob) || MobProtections.hasAny(mob);
     }
 
     private static boolean isSinOrFingerMob(Mob mob) {
@@ -152,7 +173,12 @@ public final class MobAbilityAI {
         mob.goalSelector.addGoal(SIN_PURSUIT_PRIORITY, new SinPursuitGoal(pathfinder));
     }
 
-    private static boolean isProtectedFrom(Mob mob, LivingEntity attacker) {
+    static void ensureMeleeRetaliation(Mob mob) {
+        if (hasNativeMeleeGoal(mob)) return;
+        ensureSinPursuitGoal(mob);
+    }
+
+    static boolean isProtectedFrom(Mob mob, LivingEntity attacker) {
         UUID attackerId = attacker.getUUID();
         if (mob instanceof OwnableEntity ownable && attackerId.equals(ownable.getOwnerUUID())) return true;
         return attackerId.equals(HahUeuh.FINGER_GRANT.ownerOf(mob.getUUID()));
