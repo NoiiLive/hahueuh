@@ -636,6 +636,7 @@ public class RezeroCommand {
         if (gate == GateStatus.DEFECTIVE && previousGate != GateStatus.DEFECTIVE) {
             GateDefectiveState.reroll(target);
         }
+        if (gate == GateStatus.DEFECTIVE) GateDefectiveState.ensureRolled(target);
         ctx.getSource().sendSuccess(() -> Component.translatable("hahueuh.command.gate_set",
                 target.getName(), Component.translatable(gate.translationKey)
         ).withStyle(ChatFormatting.GREEN), true);

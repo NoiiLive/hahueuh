@@ -41,6 +41,19 @@ public abstract class CreeperExplodeMixin {
             this.swell = 0;
             self.setSwellDir(-1);
             ci.cancel();
+            return;
+        }
+
+        if (net.noiilive.hahueuh.Phoenix.tryReviveMob(self)) {
+            float f = self.isPowered() ? 2.0F : 1.0F;
+            self.level().explode(self, self.getX(), self.getY(), self.getZ(),
+                    (float) this.explosionRadius * f, Level.ExplosionInteraction.MOB);
+            hahueuh$spawnLingeringCloud();
+            self.setHealth(self.getMaxHealth());
+            self.clearFire();
+            this.swell = 0;
+            self.setSwellDir(-1);
+            ci.cancel();
         }
     }
 

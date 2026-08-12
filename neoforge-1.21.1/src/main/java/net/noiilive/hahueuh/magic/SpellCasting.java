@@ -94,7 +94,7 @@ public final class SpellCasting {
             actionBar(player, "hahueuh.message.spell_gate_destroyed", ChatFormatting.RED);
             return;
         }
-        if (!net.noiilive.hahueuh.MagicSchool.canReleaseMagic(player)) {
+        if (spell.releasesMagic() && !net.noiilive.hahueuh.MagicSchool.canReleaseMagic(player)) {
             actionBar(player, "hahueuh.message.spell_gate_no_release", ChatFormatting.RED);
             return;
         }
@@ -446,6 +446,13 @@ public final class SpellCasting {
         ResourceLocation id = ResourceLocation.tryParse(storedId);
         if (id == null) {
             player.setData(ModAttachments.PLAYER_STORED_SPELL.get(), "");
+            return;
+        }
+
+        Spell stored = SpellRegistry.get(id).orElse(null);
+        if (stored != null && stored.releasesMagic()
+                && !net.noiilive.hahueuh.MagicSchool.canReleaseMagic(player)) {
+            actionBar(player, "hahueuh.message.spell_gate_no_release", ChatFormatting.RED);
             return;
         }
 

@@ -38,7 +38,7 @@ public final class Phoenix {
 
     public static boolean tryReviveMob(net.minecraft.world.entity.Mob mob) {
         if (!heldBy(mob) || !(mob.level() instanceof ServerLevel level)) return false;
-        if (!MobProtections.consume(mob, PROTECTION_ID)) return false;
+        if (!OdLagna.heldBy(mob) && !MobProtections.consume(mob, PROTECTION_ID)) return false;
 
         mob.setHealth(mob.getMaxHealth());
         mob.clearFire();
@@ -76,12 +76,15 @@ public final class Phoenix {
         MutableComponent name = Component.translatable("hahueuh.divine_protection.phoenix");
         int count = nextCount(player);
         for (int i = 0; i < count; i++) {
-            name = name.append(Component.translatable("hahueuh.divine_protection.phoenix.next"));
+            name = name.append(Component.translatable(i == 0
+                    ? "hahueuh.divine_protection.phoenix.next"
+                    : "hahueuh.divine_protection.phoenix.next_more"));
         }
         return name;
     }
 
     public static boolean tryRevive(ServerPlayer player) {
+        OdLagna.award(player, PROTECTION_ID);
         if (!heldBy(player) || !reviving.add(player.getUUID())) return false;
 
         player.setHealth(player.getMaxHealth());
@@ -141,7 +144,8 @@ public final class Phoenix {
         if (server == null) return;
         PhoenixState state = PhoenixState.get(server);
 
-        if (player.getRandom().nextDouble() * 100.0 < ConfigDivineProtection.PHOENIX_NEXT_CHANCE.get()) {
+        if (OdLagna.heldBy(player)
+                || player.getRandom().nextDouble() * 100.0 < ConfigDivineProtection.PHOENIX_NEXT_CHANCE.get()) {
             state.setCount(player.getUUID(), state.countFor(player.getUUID()) + 1);
             player.displayClientMessage(Component.translatable("hahueuh.message.phoenix_rekindled",
                     displayName(player)).withStyle(ChatFormatting.GOLD), false);

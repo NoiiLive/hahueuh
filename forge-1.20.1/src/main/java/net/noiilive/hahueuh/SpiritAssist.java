@@ -33,6 +33,27 @@ public final class SpiritAssist {
         return spirit.distanceToSqr(player) <= r * r ? spirit : null;
     }
 
+    public static boolean payUpkeep(ServerPlayer player, MagicSchool school, int amount) {
+        if (amount <= 0 || PlayerExemptions.skipsCosts(player)) return true;
+
+        int remaining = amount - SpiritMana.drain(player, school, amount);
+        if (remaining > 0) {
+            Mob spirit = findSpirit(player);
+            if (spirit != null && MobMagic.hasSchool(spirit, school)) {
+                remaining -= drain(spirit, remaining);
+            }
+        }
+        if (remaining <= 0) return true;
+
+        net.noiilive.hahueuh.capability.PlayerData data =
+                net.noiilive.hahueuh.capability.PlayerData.get(player);
+        int mana = data.getManaCurrent();
+        if (mana < remaining) return false;
+        data.setManaCurrent(mana - remaining);
+        net.noiilive.hahueuh.capability.PlayerDataEvents.sync(player);
+        return true;
+    }
+
     public static int availableMana(Mob spirit) {
         return spirit == null ? 0 : Math.max(0, MobMagic.mana(spirit));
     }

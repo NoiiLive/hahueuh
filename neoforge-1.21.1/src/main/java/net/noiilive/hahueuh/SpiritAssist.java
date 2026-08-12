@@ -33,6 +33,24 @@ public final class SpiritAssist {
         return spirit.distanceToSqr(player) <= r * r ? spirit : null;
     }
 
+    public static boolean payUpkeep(ServerPlayer player, MagicSchool school, int amount) {
+        if (amount <= 0 || PlayerExemptions.skipsCosts(player)) return true;
+
+        int remaining = amount - SpiritMana.drain(player, school, amount);
+        if (remaining > 0) {
+            Mob spirit = findSpirit(player);
+            if (spirit != null && MobMagic.hasSchool(spirit, school)) {
+                remaining -= drain(spirit, remaining);
+            }
+        }
+        if (remaining <= 0) return true;
+
+        int mana = player.getData(ModAttachments.PLAYER_MANA_CURRENT.get());
+        if (mana < remaining) return false;
+        player.setData(ModAttachments.PLAYER_MANA_CURRENT.get(), mana - remaining);
+        return true;
+    }
+
     public static int availableMana(Mob spirit) {
         return spirit == null ? 0 : Math.max(0, MobMagic.mana(spirit));
     }

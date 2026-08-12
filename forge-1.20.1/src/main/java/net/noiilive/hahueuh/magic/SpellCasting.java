@@ -91,7 +91,7 @@ public class SpellCasting {
             actionBar(player, "hahueuh.message.spell_gate_destroyed", ChatFormatting.RED);
             return;
         }
-        if (!MagicSchool.canReleaseMagic(data)) {
+        if (spell.releasesMagic() && !MagicSchool.canReleaseMagic(data)) {
             actionBar(player, "hahueuh.message.spell_gate_no_release", ChatFormatting.RED);
             return;
         }
@@ -702,6 +702,13 @@ public class SpellCasting {
         if (id == null) {
             PlayerData.get(player).setStoredSpell("");
             PlayerDataEvents.sync(player);
+            return;
+        }
+
+        Spell stored = SpellRegistry.get(id).orElse(null);
+        if (stored != null && stored.releasesMagic()
+                && !MagicSchool.canReleaseMagic(PlayerData.get(player))) {
+            actionBar(player, "hahueuh.message.spell_gate_no_release", ChatFormatting.RED);
             return;
         }
 

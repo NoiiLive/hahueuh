@@ -127,12 +127,10 @@ public final class Emt {
         if (ticks < TICKS_PER_SECOND) return true;
         upkeepTicks.put(uuid, 0);
 
-        int mana = player.getData(ModAttachments.PLAYER_MANA_CURRENT.get());
-        if (mana < perSecond) {
+        if (!SpiritAssist.payUpkeep(player, MagicSchool.YIN, perSecond)) {
             actionBar(player, "hahueuh.message.emt_exhausted", ChatFormatting.RED);
             return false;
         }
-        player.setData(ModAttachments.PLAYER_MANA_CURRENT.get(), mana - perSecond);
         return true;
     }
 

@@ -522,6 +522,7 @@ public class RezeroCommand {
         if (status == GateStatus.DEFECTIVE && previousGate != GateStatus.DEFECTIVE) {
             GateDefectiveState.reroll(target);
         }
+        if (status == GateStatus.DEFECTIVE) GateDefectiveState.ensureRolled(target);
         return feedback(ctx, "hahueuh.command.gate_set", target.getName(),
                 Component.translatable(status.translationKey));
     }

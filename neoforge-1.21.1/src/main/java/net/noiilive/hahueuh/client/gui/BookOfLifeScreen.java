@@ -151,20 +151,11 @@ public final class BookOfLifeScreen extends BookPageScreen {
         return new Component[]{
                 Component.translatable("hahueuh.gui.book_of_life.field_race", Component.translatable(race.translationKey)),
                 Component.translatable("hahueuh.gui.book_of_life.field_age", age),
-                gateFieldText(gate, player),
+                Component.translatable("hahueuh.gui.book_of_life.field_gate",
+                        Component.translatable(gate.translationKey)),
                 Component.translatable("hahueuh.gui.book_of_life.field_mana", manaCurrent, manaMax),
                 Component.translatable("hahueuh.gui.book_of_life.field_od", odCurrent, odMax),
         };
-    }
-
-    private static Component gateFieldText(GateStatus gate, LocalPlayer player) {
-        if (gate != GateStatus.DEFECTIVE) {
-            return Component.translatable("hahueuh.gui.book_of_life.field_gate", Component.translatable(gate.translationKey));
-        }
-        GateDefectiveVariant variant = GateDefectiveVariant.byOrdinal(
-                player.getData(ModAttachments.PLAYER_GATE_DEFECTIVE_VARIANT.get()));
-        return Component.translatable("hahueuh.gui.book_of_life.field_gate_defective",
-                Component.translatable(gate.translationKey), Component.translatable(variant.translationKey));
     }
 
     private PlayerStat statBarAt(int mouseX, int mouseY) {

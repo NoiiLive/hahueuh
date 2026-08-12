@@ -318,6 +318,16 @@ public final class DivineProtections {
         }
         if (SwordSaint.PROTECTION_ID.equals(id)) SwordSaint.onGranted(player);
         else if (Detoxification.PROTECTION_ID.equals(id)) Detoxification.onGained(player);
+        else if (Sorcery.PROTECTION_ID.equals(id)) MagicGate.perfectFor(player);
+        else if (OdLagna.PROTECTION_ID.equals(id)) MagicGate.crippleFor(player);
+        else if (isAffinity(id)) MagicGate.openFor(player);
+    }
+
+    private static boolean isAffinity(ResourceLocation id) {
+        for (MagicSchool school : MagicSchool.ELEMENTS) {
+            if (school.affinityProtectionId().equals(id)) return true;
+        }
+        return false;
     }
 
     private static void applyLost(ServerPlayer player, ResourceLocation id) {
@@ -328,6 +338,7 @@ public final class DivineProtections {
         }
         if (SwordSaint.PROTECTION_ID.equals(id)) SwordSaint.onLost(player);
         else if (Sorcery.PROTECTION_ID.equals(id)) Sorcery.onLost(player);
+        else if (OdLagna.PROTECTION_ID.equals(id)) StartingMagic.rerollGate(player);
         else if (GatheringSpirits.PROTECTION_ID.equals(id)) GatheringSpirits.onLost(player);
         else if (StatMastery.statFor(id) != null) StatMastery.onLost(player, id);
     }

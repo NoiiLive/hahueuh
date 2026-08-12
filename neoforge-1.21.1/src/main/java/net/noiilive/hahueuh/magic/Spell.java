@@ -45,6 +45,10 @@ public final class Spell {
         return this;
     }
 
+    public boolean releasesMagic() {
+        return school != net.noiilive.hahueuh.MagicSchool.GENERAL;
+    }
+
     public ResourceLocation id() { return id; }
     public ResourceLocation cooldownId() { return cooldownId; }
     public int totalMana() { return Math.max(1, totalMana.getAsInt()); }

@@ -108,6 +108,13 @@ public final class ConfigDivineProtection {
                      "Range: 0 to 3600.")
             .defineInRange("openWoundCooldownSeconds", 5, 0, 3600);
 
+    public static final ModConfigSpec.BooleanValue OD_LAGNA_TAKES_SWORD_SAINT = BUILDER
+            .comment("If true, an Od-Lagna holder who swings a sword may take Divine Protection of the Sword",
+                     "Saint off whoever currently holds it, the same way the protection command reassigns a",
+                     "unique. Set false and they can still earn it while nobody holds it, but never off another",
+                     "player — so somebody else can roll Sword Saint and keep it. Default: true.")
+            .define("odLagnaTakesSwordSaint", true);
+
     public static final ModConfigSpec.ConfigValue<List<? extends String>> OD_LAGNA_BLOCKED = BUILDER
             .comment("Protections that Divine Protection of Od-Lagna can never earn on its own. The Od-Lagna",
                      "holder is barred from magic entirely and instead earns protections by doing the things",

@@ -1,39 +1,49 @@
 package net.noiilive.hahueuh;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.noiilive.hahueuh.capability.PlayerData;
+import net.noiilive.hahueuh.network.GateDefectiveVariant;
 import net.noiilive.hahueuh.network.GateStatus;
 
 public final class MagicGate {
 
     private MagicGate() {}
 
-    public static boolean forcedOpen(PlayerData data) {
-        if (OdLagna.heldBy(data)) return false;
-        if (Sorcery.heldBy(data)) return true;
-        if (data == null) return false;
-        java.util.List<net.minecraft.resources.ResourceLocation> held =
-                DivineProtections.heldIn(data.getDivineProtections());
-        for (MagicSchool school : MagicSchool.ELEMENTS) {
-            if (held.contains(school.affinityProtectionId())) return true;
-        }
-        return false;
-    }
-
     public static GateStatus statusOf(PlayerData data) {
-        if (OdLagna.heldBy(data)) return GateStatus.DEFECTIVE;
-        if (forcedOpen(data)) return GateStatus.OPEN;
-        return data.getGateStatus();
+        return data == null ? GateStatus.OPEN : data.getGateStatus();
     }
 
     public static int baseOutput(PlayerData data) {
-        if (OdLagna.heldBy(data)) return 1;
-        if (Sorcery.heldBy(data)) return ConfigMagic.GATE_OUTPUT_MAX.get();
-        return Math.max(1, data.getGateOutput());
+        return data == null ? 1 : Math.max(1, data.getGateOutput());
     }
 
     public static int baseEfficiency(PlayerData data) {
-        if (OdLagna.heldBy(data)) return 1;
-        if (Sorcery.heldBy(data)) return ConfigMagic.GATE_EFFICIENCY_MAX.get();
-        return Math.max(1, data.getGateEfficiency());
+        return data == null ? 1 : Math.max(1, data.getGateEfficiency());
+    }
+
+    public static void openFor(ServerPlayer player) {
+        PlayerData data = PlayerData.get(player);
+        if (OdLagna.heldBy(data)) return;
+        data.setGateStatus(GateStatus.OPEN);
+        data.setGateDefectiveVariant(-1);
+        net.noiilive.hahueuh.capability.PlayerDataEvents.sync(player);
+    }
+
+    public static void perfectFor(ServerPlayer player) {
+        openFor(player);
+        GateStrain.setStrain(player, 0);
+        PlayerData data = PlayerData.get(player);
+        data.setGateOutput(ConfigMagic.GATE_OUTPUT_MAX.get());
+        data.setGateEfficiency(ConfigMagic.GATE_EFFICIENCY_MAX.get());
+        net.noiilive.hahueuh.capability.PlayerDataEvents.sync(player);
+    }
+
+    public static void crippleFor(ServerPlayer player) {
+        PlayerData data = PlayerData.get(player);
+        data.setGateStatus(GateStatus.DEFECTIVE);
+        data.setGateDefectiveVariant(GateDefectiveVariant.NO_RELEASE.ordinal());
+        data.setGateOutput(1);
+        data.setGateEfficiency(1);
+        net.noiilive.hahueuh.capability.PlayerDataEvents.sync(player);
     }
 }

@@ -29,9 +29,19 @@ public final class OdLagna {
         return false;
     }
 
+    private static boolean wouldStealSwordSaint(ServerPlayer player, ResourceLocation id) {
+        if (!SwordSaint.PROTECTION_ID.equals(id)) return false;
+        if (ConfigDivineProtection.OD_LAGNA_TAKES_SWORD_SAINT.get()) return false;
+        net.minecraft.server.MinecraftServer server = player.getServer();
+        if (server == null) return false;
+        java.util.UUID owner = DivineProtectionOwners.get(server).ownerOf(id);
+        return owner != null && !owner.equals(player.getUUID());
+    }
+
     public static boolean award(ServerPlayer player, ResourceLocation id) {
         if (id == null || !heldBy(player)) return false;
         if (blocked(id) || DivineProtections.has(player, id)) return false;
+        if (wouldStealSwordSaint(player, id)) return false;
         DivineProtections.DivineProtection protection = DivineProtections.get(id);
         if (protection == null) return false;
         if (!DivineProtections.grant(player, id)) return false;
